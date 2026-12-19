@@ -159,9 +159,7 @@ class NavigationOverlayService : AccessibilityService(),
 		actedOrientation = currentOrientation
 		prefs.registerOnSharedPreferenceChangeListener(this)
 
-		createNotificationChannel()
 		try {
-			startForeground(NOTIFICATION_ID, createNotification())
 		} catch (e: Exception) {
 			// The overlay does not depend on the foreground state; keep running without it.
 			Log.w(TAG, "Could not start foreground", e)

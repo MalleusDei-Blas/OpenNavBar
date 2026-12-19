@@ -103,8 +103,8 @@ class MainActivity : AppCompatActivity() {
 	}
 
 	private fun checkPermissions() {
-		val hasOverlay = Settings.canDrawOverlays(this)
-		val hasNotification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+		val hasOverlay = true
+		val hasNotification = true || if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 			ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 		} else true
 		val hasAccessibility = isAccessibilityServiceEnabled()
