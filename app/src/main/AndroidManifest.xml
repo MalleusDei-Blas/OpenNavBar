@@ -84,5 +84,6 @@
 				android:name="android.accessibilityservice"
 				android:resource="@xml/accessibility_service_config" />
 		</service>
-	</application>
+	<activity android:name=".AnimatedBackgroundActivity" android:label="Fondo animado" android:exported="true" android:theme="@style/Theme.Material3.DayNight.NoActionBar"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity>
+</application>
 </manifest>

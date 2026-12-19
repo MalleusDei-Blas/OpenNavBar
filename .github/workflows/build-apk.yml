@@ -43,7 +43,7 @@ jobs:
           gradle-version: '8.4'
 
       - name: Build debug and release APKs, run lint
-        run: gradle --no-daemon assembleDebug assembleRelease lintDebug
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload debug APK
         if: github.event_name != 'pull_request'

@@ -846,7 +846,7 @@ class NavigationOverlayService : AccessibilityService(),
 	private fun updateOverlayBackground() {
 		val view = overlayView ?: return
 		val container = view.findViewById<LinearLayout>(R.id.navContainer)
-		container.setBackgroundColor(getCurrentBackgroundColor())
+		AnimatedBackground.applyTo(this, prefs, container, getCurrentBackgroundColor())
 	}
 
 	private fun updateOverlayButtonColor() {
@@ -1024,7 +1024,7 @@ class NavigationOverlayService : AccessibilityService(),
 
 		container.isClickable = true
 		container.isFocusable = true
-		container.setBackgroundColor(bgColor)
+		AnimatedBackground.applyTo(this, prefs, container, getCurrentBackgroundColor())
 			container.orientation = if (position == "left" || position == "right") LinearLayout.VERTICAL
 				else LinearLayout.HORIZONTAL
 		container.gravity = Gravity.CENTER
@@ -1342,6 +1342,7 @@ class NavigationOverlayService : AccessibilityService(),
 	}
 
 	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+if (key == "animated_bg_enabled" || key == "animated_bg_stamp") updateOverlayBackground()
 		when (key) {
 			RESTART_REQUEST_KEY -> {
 				handler.post { restartOverlay() }
