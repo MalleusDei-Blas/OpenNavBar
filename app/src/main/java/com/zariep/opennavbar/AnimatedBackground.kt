@@ -62,7 +62,12 @@ object AnimatedBackground {
         val animated = if (prefs.getBoolean(KEY_ENABLED, false)) load(context) else null
         val base: Drawable = animated ?: ColorDrawable(fallbackColor)
         val clock = prefs.getBoolean("clock_enabled", false)
-        view.background = if (clock) LayerDrawable(arrayOf<Drawable>(base, ClockDrawable(context))) else base
+        val eq = prefs.getBoolean("equalizer_enabled", false)
+        val layers = ArrayList<Drawable>()
+        layers.add(base)
+        if (eq) layers.add(EqualizerDrawable(context))
+        if (clock) layers.add(ClockDrawable(context))
+        view.background = if (layers.size > 1) LayerDrawable(layers.toTypedArray()) else base
         startAnimation(animated)
         if (view is ViewGroup) {
             for (i in 0 until view.childCount) view.getChildAt(i).alpha = if (clock) 0.35f else 1f
