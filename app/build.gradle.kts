@@ -89,7 +89,7 @@ android {
 
 		getByName("debug") {
 			applicationIdSuffix = ".debug"
-			manifestPlaceholders["appLabel"] = "ONB Staging"
+			manifestPlaceholders["appLabel"] = "OrbitBar"
 		}
 	}
 
