@@ -550,7 +550,7 @@ class NavigationOverlayService : AccessibilityService(),
 	}
 
 	private fun resolvePosition(): String {
-		val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+		val isLandscape = false // OrbitBar: siempre igual que en vertical
 		return if (isLandscape) {
 			// Same default as preferences_layout.xml.
 			val pref = prefs.getString("nav_position_landscape", "right") ?: "right"
@@ -604,7 +604,7 @@ class NavigationOverlayService : AccessibilityService(),
 
 		when (position) {
 			"bottom" -> {
-				params.width = minOf(prefWidth, screenWidth)
+				params.width = minOf(prefWidth, screenWidth, screenHeight)
 				params.height = prefHeight
 				params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
 			}
