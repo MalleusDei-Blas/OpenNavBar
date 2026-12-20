@@ -33,7 +33,6 @@ fun AppCompatActivity.addClockSwitches(root: LinearLayout) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
     val labels = listOf(
         "Reloj retro en el botón de inicio" to ClockOverlay.KEY_ENABLED,
-        "Mostrar fecha y batería" to ClockOverlay.KEY_INFO
     )
     for ((label, key) in labels) {
         val s = MaterialSwitch(this)

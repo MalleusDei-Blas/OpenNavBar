@@ -7,6 +7,9 @@ import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.view.View
+import android.view.ViewGroup
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.LayerDrawable
 import androidx.annotation.RequiresApi
 import java.io.File
 
@@ -45,16 +48,6 @@ object AnimatedBackground {
         return drawable
     }
 
-    fun applyTo(context: Context, prefs: SharedPreferences, view: View, fallbackColor: Int) {
-        stopAnimation(view.background)
-        val animated = if (prefs.getBoolean(KEY_ENABLED, false)) load(context) else null
-        if (animated != null) {
-            view.background = animated
-            startAnimation(animated)
-        } else {
-            view.setBackgroundColor(fallbackColor)
-        }
-    }
 
     private fun startAnimation(d: Drawable?) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && d is AnimatedImageDrawable) d.start()
@@ -62,5 +55,23 @@ object AnimatedBackground {
 
     private fun stopAnimation(d: Drawable?) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && d is AnimatedImageDrawable) d.stop()
+    }
+
+    fun applyTo(context: Context, prefs: SharedPreferences, view: View, fallbackColor: Int) {
+        stopAny(view.background)
+        val animated = if (prefs.getBoolean(KEY_ENABLED, false)) load(context) else null
+        val base: Drawable = animated ?: ColorDrawable(fallbackColor)
+        val clock = prefs.getBoolean("clock_enabled", false)
+        view.background = if (clock) LayerDrawable(arrayOf<Drawable>(base, ClockDrawable(context))) else base
+        startAnimation(animated)
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) view.getChildAt(i).alpha = if (clock) 0.35f else 1f
+        }
+    }
+
+    private fun stopAny(d: Drawable?) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        val x = if (d is LayerDrawable && d.numberOfLayers > 0) d.getDrawable(0) else d
+        if (x is AnimatedImageDrawable) x.stop()
     }
 }
