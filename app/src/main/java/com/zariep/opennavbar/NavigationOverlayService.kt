@@ -1012,6 +1012,7 @@ class NavigationOverlayService : AccessibilityService(),
 		val recentIcon = view.findViewById<ImageView>(R.id.recentIcon)
 
 		val bgColor = getCurrentBackgroundColor()
+ClockOverlay.attach(this, prefs, homeButton, homeIcon)
 		val buttonColor = getCurrentButtonColor()
 // 		val isLandscape = currentOrientation == Configuration.ORIENTATION_LANDSCAPE
 		val position = resolvePosition()
@@ -1340,6 +1341,7 @@ class NavigationOverlayService : AccessibilityService(),
 	}
 
 	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+if (key == "clock_enabled" || key == "clock_show_info") overlayView?.let { v -> ClockOverlay.attach(this, prefs, v.findViewById<FrameLayout>(R.id.homeButton), v.findViewById<ImageView>(R.id.homeIcon)) }
 if (key == "animated_bg_enabled" || key == "animated_bg_stamp") updateOverlayBackground()
 		when (key) {
 			RESTART_REQUEST_KEY -> {

@@ -61,6 +61,7 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
         root.addView(status)
         root.addView(pick)
         root.addView(remove)
+addClockSwitches(root)
         setContentView(root)
         refresh()
     }
