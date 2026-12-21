@@ -453,6 +453,8 @@ class NavigationOverlayService : AccessibilityService(),
 	}
 
 	private fun showOverlay() {
+                handler.removeCallbacks(sideCoverRunnable)
+                handler.post(sideCoverRunnable)
 		if (overlayView != null) return
 
 		val view = LayoutInflater.from(this).inflate(R.layout.navigation_overlay, null, false)
@@ -654,7 +656,86 @@ class NavigationOverlayService : AccessibilityService(),
 		}
 	}
 
+        // OrbitBar: en horizontal tapa con una franja negra la barra del sistema que queda al costado
+        private var sideCoverView: View? = null
+        private var sideCoverKey = ""
+
+        private val sideCoverRunnable = object : Runnable {
+                override fun run() {
+                        try {
+                                syncSideCover()
+                        } catch (e: Exception) {
+                                Log.w(TAG, "Side cover error", e)
+                        }
+                        if (overlayView != null) handler.postDelayed(this, 300)
+                }
+        }
+
+        private fun syncSideCover() {
+                val bar = overlayView
+                val shown = bar != null && bar.visibility == View.VISIBLE && bar.alpha > 0.5f &&
+                        !isHidden && !isHiding && !isFullscreenHidden && !isManuallyHidden && !isLockHidden
+                var side = 0
+                var thickness = 0
+                if (shown && resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        val ins = windowManager.currentWindowMetrics.windowInsets
+                                .getInsetsIgnoringVisibility(android.view.WindowInsets.Type.navigationBars())
+                        if (ins.right > 0) {
+                                side = 2
+                                thickness = ins.right
+                        } else if (ins.left > 0) {
+                                side = 1
+                                thickness = ins.left
+                        }
+                }
+                if (side == 0) {
+                        removeSideCover()
+                        return
+                }
+                val key = "$side:$thickness"
+                if (sideCoverView != null && key == sideCoverKey) return
+                removeSideCover()
+                val v = View(this)
+                v.setBackgroundColor(Color.BLACK)
+                val p = WindowManager.LayoutParams(
+                        thickness, WindowManager.LayoutParams.MATCH_PARENT,
+                        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                        PixelFormat.OPAQUE
+                )
+                p.gravity = if (side == 2) Gravity.END or Gravity.TOP else Gravity.START or Gravity.TOP
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        p.fitInsetsTypes = 0
+                        p.fitInsetsSides = 0
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+                try {
+                        windowManager.addView(v, p)
+                        sideCoverView = v
+                        sideCoverKey = key
+                } catch (e: Exception) {
+                        Log.w(TAG, "Could not add side cover", e)
+                }
+        }
+
+        private fun removeSideCover() {
+                sideCoverView?.let {
+                        try {
+                                windowManager.removeView(it)
+                        } catch (_: Exception) {}
+                }
+                sideCoverView = null
+                sideCoverKey = ""
+        }
+
 	private fun removeOverlay() {
+                removeSideCover()
 		autoHideRunnable?.let { handler.removeCallbacks(it) }
 		overlayView?.let {
 			it.animate().cancel()
