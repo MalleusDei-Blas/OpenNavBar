@@ -1421,7 +1421,7 @@ class NavigationOverlayService : AccessibilityService(),
 	}
 
 	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-if (key == "animated_bg_enabled" || key == "animated_bg_stamp" || key == "clock_enabled" || key == "equalizer_enabled") updateOverlayBackground()
+if (key == "animated_bg_enabled" || key == "animated_bg_stamp" || key == "clock_enabled" || key == "equalizer_enabled" || key == "equalizer_style") updateOverlayBackground()
 		when (key) {
 			RESTART_REQUEST_KEY -> {
 				handler.post { restartOverlay() }

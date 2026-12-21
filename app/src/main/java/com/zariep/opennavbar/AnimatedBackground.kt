@@ -65,7 +65,7 @@ object AnimatedBackground {
         val eq = prefs.getBoolean("equalizer_enabled", false)
         val layers = ArrayList<Drawable>()
         layers.add(base)
-        if (eq) layers.add(EqualizerDrawable(context))
+        if (eq) { val st = prefs.getString("equalizer_style", "bars") ?: "bars"; layers.add(if (st == "bars") EqualizerDrawable(context) else NeonEqualizerDrawable(context, st)) }
         if (clock) layers.add(ClockDrawable(context))
         view.background = if (layers.size > 1) LayerDrawable(layers.toTypedArray()) else base
         startAnimation(animated)
