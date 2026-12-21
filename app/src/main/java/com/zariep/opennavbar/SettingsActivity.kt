@@ -42,6 +42,7 @@ class SettingsActivity : AppCompatActivity() {
 				else -> null
 			}
 		}.attach()
+		viewPager.setCurrentItem(intent.getIntExtra("tab", 0), false)
 	}
 
 	private inner class SettingsPagerAdapter(activity: AppCompatActivity) : FragmentStateAdapter(activity) {
