@@ -22,17 +22,18 @@ class MatrixClockDrawable(context: Context) : Drawable() {
     private val time = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.DEFAULT_BOLD
         textAlign = Paint.Align.CENTER
-        color = 0xFF5CFF3D.toInt()
-        setShadowLayer(6f * dp, 0f, 0f, 0xFF2CFF5A.toInt())
+        color = PreferenceManager.getDefaultSharedPreferences(context).getInt("matrix_time_color", 0xFF5CFF3D.toInt())
+        setShadowLayer(6f * dp, 0f, 0f, color)
     }
     private val fill = Paint().apply { color = Color.BLACK }
     private val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.5f * dp
-        color = 0xFF2CFF5A.toInt()
+        color = time.color
     }
     private val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
     private var armed = false
+    private val rainColor = PreferenceManager.getDefaultSharedPreferences(context).getInt("matrix_rain_color", 0xFF28FF50.toInt())
     private val tick = Runnable {
         armed = false
         invalidateSelf()
@@ -61,7 +62,7 @@ class MatrixClockDrawable(context: Context) : Drawable() {
             val speed = 1 + seed % 2
             val head = ((t * speed + seed / 97f) % 1f) * (h + n * cell)
             for (i in 0 until n) {
-                rain.color = if (i == 0) 0xFFCCFFCC.toInt() else Color.argb(220 - i * 45, 40, 255, 80)
+                rain.color = if (i == 0) rainColor else (rainColor and 0x00FFFFFF) or ((220 - i * 45) shl 24)
                 canvas.drawText((seed * (i + 3) % 11 % 2).toString(), x, b.top + head - i * cell, rain)
             }
         }
@@ -83,16 +84,24 @@ class MatrixClockDrawable(context: Context) : Drawable() {
 
 fun AppCompatActivity.addMatrixSwitch(root: LinearLayout) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val s = MaterialSwitch(this)
-    s.text = "Estilo Matrix"
-    s.setTextColor(0xFF5CFF3D.toInt())
-    s.setBackgroundColor(Color.BLACK)
+    val group = android.widget.RadioGroup(this)
+    group.setBackgroundColor(Color.BLACK)
     val p = (12 * resources.displayMetrics.density).toInt()
-    s.setPadding(p, p, p, p)
-    s.isChecked = prefs.getString("clock_style", "retro") == "matrix"
-    s.setOnCheckedChangeListener { _, on ->
-        if (on) ElectricFlicker.trigger(this)
-        prefs.edit().putString("clock_style", if (on) "matrix" else "retro").apply()
+    group.setPadding(p, p, p, p)
+    val current = prefs.getString("clock_style", "retro")
+    val keys = HashMap<Int, String>()
+    for ((key, label) in listOf("retro" to "Retro", "matrix" to "Matrix", "gold" to "Dorado")) {
+        val r = android.widget.RadioButton(this)
+        r.id = android.view.View.generateViewId()
+        r.text = label
+        r.setTextColor(Color.WHITE)
+        keys[r.id] = key
+        group.addView(r)
+        if (key == current) group.check(r.id)
     }
-    root.addView(s)
+    group.setOnCheckedChangeListener { _, id ->
+        ElectricFlicker.trigger(this)
+        prefs.edit().putString("clock_style", keys[id] ?: "retro").apply()
+    }
+    root.addView(group)
 }

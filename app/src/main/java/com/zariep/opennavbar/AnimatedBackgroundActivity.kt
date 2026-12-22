@@ -207,6 +207,12 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
                 hero("RELOJ RETRO", "Reloj a lo ancho de la barra. Al activarlo se apagan los medidores.")
                 switch(ClockOverlay.KEY_ENABLED, "gauges_enabled")
                 addMatrixSwitch(content)
+                heading("COLORES MATRIX")
+                colorButton("NÚMEROS QUE CAEN", "matrix_rain_color", 0xFF28FF50.toInt())
+                colorButton("HORA MATRIX", "matrix_time_color", 0xFF5CFF3D.toInt())
+                heading("COLORES DORADO")
+                colorButton("RAYOS", "gold_ray_color", 0xFFFFC34D.toInt())
+                colorButton("HORA DORADA", "gold_time_color", 0xFFFFC34D.toInt())
             }
             else -> {
                 hero("MEDIDORES", "Batería, RAM y temperatura. Al activarlos se apaga el reloj.")
