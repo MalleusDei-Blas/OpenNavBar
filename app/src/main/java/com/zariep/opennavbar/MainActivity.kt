@@ -10,6 +10,9 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.animation.ValueAnimator
+import android.animation.ObjectAnimator
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.accessibility.AccessibilityManager
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -64,30 +67,89 @@ internal class ComicBox(
 	override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
 
+class ComicSwitch(context: android.content.Context) : View(context) {
+	private var checked = false
+	private var knobX = 0f
+	private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+	private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		style = Paint.Style.STROKE
+		color = INK
+	}
+	private val knobPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		style = Paint.Style.FILL
+		color = PAPER
+	}
+	private val dp = resources.displayMetrics.density
+	private val trackW = 56 * dp
+	private val trackH = 28 * dp
+	private val stroke = 3 * dp
+	private val knobR = (trackH - stroke * 2) / 2f
+
+	init {
+		layoutParams = LinearLayout.LayoutParams(trackW.toInt(), trackH.toInt())
+		isClickable = true
+		setOnClickListener { setChecked(!checked, animate = true); onToggle?.invoke(checked) }
+	}
+
+	var onToggle: ((Boolean) -> Unit)? = null
+
+	fun setChecked(value: Boolean, animate: Boolean = false) {
+		val target = if (value) trackW - trackH / 2f - stroke else trackH / 2f + stroke
+		if (animate) {
+			ObjectAnimator.ofFloat(this, "knobPos", knobX, target).apply {
+				duration = 180
+				interpolator = AccelerateDecelerateInterpolator()
+				start()
+			}
+		} else {
+			setKnobPos(target)
+		}
+		checked = value
+		invalidate()
+	}
+
+	var knobPos: Float
+		get() = knobX
+		set(value) { knobX = value; invalidate() }
+
+	private fun setKnobPos(x: Float) { knobX = x }
+
+	override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+		setMeasuredDimension(trackW.toInt(), trackH.toInt())
+	}
+
+	override fun onDraw(canvas: Canvas) {
+		val r = trackH / 2f
+		// pista
+		trackPaint.color = if (checked) RED else CREAM
+		canvas.drawRoundRect(stroke / 2, stroke / 2, trackW - stroke / 2, trackH - stroke / 2, r, r, trackPaint)
+		// borde grueso
+		borderPaint.strokeWidth = stroke
+		canvas.drawRoundRect(stroke / 2, stroke / 2, trackW - stroke / 2, trackH - stroke / 2, r, r, borderPaint)
+		// perilla
+		val cy = trackH / 2f
+		val cx = knobX
+		knobPaint.color = PAPER
+		canvas.drawCircle(cx, cy, knobR, knobPaint)
+		borderPaint.strokeWidth = stroke * 0.8f
+		canvas.drawCircle(cx, cy, knobR, borderPaint)
+	}
+}
+
 class MainActivity : AppCompatActivity() {
 
 	private lateinit var list: LinearLayout
 	private lateinit var chips: LinearLayout
-	private lateinit var status: TextView
 	private var filter = 0
 	private var prefs: SharedPreferences? = null
-	private lateinit var barToggle: TextView
-	private lateinit var soundToggle: TextView
+	private lateinit var barSwitch: ComicSwitch
+	private lateinit var soundSwitch: ComicSwitch
 
 	private fun barActive(): Boolean = prefs?.getBoolean("barra_activa", true) ?: true
 	private fun soundsActive(): Boolean = prefs?.getBoolean("sonidos", true) ?: true
 	private fun refreshToggles() {
-		if (::barToggle.isInitialized) {
-			val on = barActive()
-			barToggle.text = if (on) "● BARRA: ACTIVADA" else "○ BARRA: APAGADA"
-			barToggle.setBackgroundColor(if (on) RED else GREY)
-			barToggle.setTextColor(Color.WHITE)
-		}
-		if (::soundToggle.isInitialized) {
-			val on = soundsActive()
-			soundToggle.text = if (on) "♪" else "✕"
-			soundToggle.setTextColor(if (on) RED else GREY)
-		}
+		if (::barSwitch.isInitialized) barSwitch.setChecked(barActive())
+		if (::soundSwitch.isInitialized) soundSwitch.setChecked(soundsActive())
 	}
 
 	private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -119,30 +181,26 @@ class MainActivity : AppCompatActivity() {
 
 		val header = column().apply {
 			setPadding(dp(16), dp(16), dp(16), dp(12))
-			setOnClickListener {
-				if (!serviceOn()) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-			}
 		}
 		val name = LinearLayout(this)
 		name.addView(label("ORBIT ", 36f, INK, true))
 		name.addView(label("BAR", 36f, RED, true))
 		header.addView(name)
-		status = label("", 13f, GREY)
-		header.addView(status)
-
-		barToggle = label("", 14f, Color.WHITE, true).apply {
-			gravity = Gravity.CENTER
-			setPadding(dp(12), dp(8), dp(12), dp(8))
-			setOnClickListener { toggleBar() }
+		val barRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+		barRow.addView(label("BARRA", 14f, INK, true).apply { setPadding(0, 0, dp(10), 0) })
+		barSwitch = ComicSwitch(this).apply {
+			onToggle = { toggleBar() }
 		}
-		header.addView(barToggle, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8) })
+		barRow.addView(barSwitch)
+		header.addView(barRow, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8) })
 
-		soundToggle = label("♪", 18f, RED, true).apply {
-			gravity = Gravity.CENTER
-			setPadding(dp(14), dp(6), dp(14), dp(6))
-			setOnClickListener { toggleSounds() }
+		soundSwitch = ComicSwitch(this).apply {
+			onToggle = { toggleSounds() }
 		}
-		header.addView(soundToggle)
+		val soundRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+		soundRow.addView(label("♪", 18f, RED, true).apply { setPadding(0, 0, dp(6), 0) })
+		soundRow.addView(soundSwitch)
+		header.addView(soundRow)
 
 		chips = LinearLayout(this).apply { setPadding(dp(16), dp(10), dp(16), dp(8)) }
 		list = column().apply { setPadding(dp(16), dp(16), dp(10), dp(12)) }
@@ -158,7 +216,6 @@ class MainActivity : AppCompatActivity() {
 
 	override fun onResume() {
 		super.onResume()
-		status.text = if (serviceOn()) "● BARRA ACTIVA" else "○ BARRA APAGADA · TOCÁ ACÁ"
 		refreshToggles()
 		buildChips()
 		buildCards()
@@ -168,13 +225,11 @@ class MainActivity : AppCompatActivity() {
 		val p = prefs ?: return
 		p.edit().putBoolean("barra_activa", !barActive()).apply()
 		if (!serviceOn()) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-		refreshToggles()
 	}
 
 	private fun toggleSounds() {
 		val p = prefs ?: return
 		p.edit().putBoolean("sonidos", !soundsActive()).apply()
-		refreshToggles()
 	}
 
 	private fun buildChips() {
