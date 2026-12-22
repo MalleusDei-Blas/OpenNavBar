@@ -5,70 +5,48 @@
 	android:orientation="vertical"
 	android:padding="24dp">
 
-	<View
-		android:id="@+id/colorPreview"
-		android:layout_width="match_parent"
-		android:layout_height="100dp"
-		android:layout_marginBottom="16dp"
-		android:background="#FFFFFF" />
-
-	<EditText
+	<TextView
 		android:id="@+id/colorHexValue"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:layout_marginBottom="16dp"
 		android:gravity="center"
 		android:text="#FFFFFFFF"
-		android:textSize="16sp"
+		android:textSize="18sp"
 		android:textStyle="bold"
-		android:inputType="text"
-		android:maxLength="9"
-		android:hint="#AARRGGBB"
-		android:selectAllOnFocus="true" />
-	
+		android:paddingBottom="12dp" />
+
+	<View
+		android:id="@+id/colorPreview"
+		android:layout_width="match_parent"
+		android:layout_height="56dp"
+		android:layout_marginBottom="12dp"
+		android:background="#FFFFFFFF" />
+
+	<com.zariep.opennavbar.ColorWheelView
+		android:id="@+id/colorWheel"
+		android:layout_width="match_parent"
+		android:layout_height="260dp"
+		android:layout_marginBottom="12dp" />
+
 	<TextView
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
-		android:text="Alpha" />
+		android:text="Brillo" />
+
+	<SeekBar
+		android:id="@+id/brightnessSeekBar"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:max="100" />
+
+	<TextView
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_marginTop="8dp"
+		android:text="Transparencia" />
 
 	<SeekBar
 		android:id="@+id/alphaSeekBar"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		android:max="255" />
-
-	<TextView
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:layout_marginTop="8dp"
-		android:text="Red" />
-
-	<SeekBar
-		android:id="@+id/redSeekBar"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		android:max="255" />
-
-	<TextView
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:layout_marginTop="8dp"
-		android:text="Green" />
-
-	<SeekBar
-		android:id="@+id/greenSeekBar"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		android:max="255" />
-
-	<TextView
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:layout_marginTop="8dp"
-		android:text="Blue" />
-
-	<SeekBar
-		android:id="@+id/blueSeekBar"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:max="255" />
