@@ -86,6 +86,7 @@ class MainActivity : AppCompatActivity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		Sonidos.init(this)
 		if (intent?.action == Intent.ACTION_APPLICATION_PREFERENCES) {
 			startActivity(Intent(this, SettingsActivity::class.java))
 			finish()
@@ -180,7 +181,7 @@ class MainActivity : AppCompatActivity() {
 		val box = column().apply {
 			background = ComicBox(PAPER, px(3), px(6))
 			setPadding(dp(14), dp(14), dp(20), dp(16))
-			setOnClickListener { onTap() }
+			setOnClickListener { Sonidos.pagina(this@MainActivity); onTap() }
 		}
 		val top = LinearLayout(this)
 		top.addView(label(sample, 18f, ink).apply {
