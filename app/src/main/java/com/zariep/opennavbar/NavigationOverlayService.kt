@@ -268,9 +268,14 @@ class NavigationOverlayService : AccessibilityService(),
 		// Level-triggered safety net: when no reason to hide remains, cancel any pending
 		// temporary hide and make sure the bar is visible. Without this, a short fullscreen
 		// phase could leave the bar hidden until a setting was changed.
+		val barActive = prefs.getBoolean("barra_activa", true)
+		if (!barActive) {
+			autoHideRunnable?.let { handler.removeCallbacks(it) }
+			if (!isHidden) hideOverlay(manual = true)
+		}
 		val autoHide = prefs.getBoolean("auto_hide_enabled", false)
 		val keyboardHides = keyboardVisible && prefs.getBoolean("hide_on_keyboard", true)
-		if (!autoHide && !keyboardHides && !isFullscreenHidden && !isManuallyHidden) {
+		if (barActive && !autoHide && !keyboardHides && !isFullscreenHidden && !isManuallyHidden) {
 			autoHideRunnable?.let { handler.removeCallbacks(it) }
 			showOverlayAnimated()
 		}
@@ -1434,6 +1439,10 @@ if (key == "animated_bg_enabled" || key == "animated_bg_stamp" || key?.startsWit
 			}
 			"auto_hide_enabled", "require_slide_gesture", "hide_on_keyboard", "reveal_zone_thickness" ->
 				revealZoneDirty = true
+			"barra_activa" -> {
+				handler.post { reconcileWindowState() }
+				return
+			}
 		}
 		handler.removeCallbacks(applyPreferencesRunnable)
 		handler.post(applyPreferencesRunnable)

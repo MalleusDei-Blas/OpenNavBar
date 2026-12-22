@@ -2,6 +2,7 @@ package com.zariep.opennavbar
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.*
 import android.graphics.drawable.Drawable
 import android.net.Uri
@@ -69,6 +70,25 @@ class MainActivity : AppCompatActivity() {
 	private lateinit var chips: LinearLayout
 	private lateinit var status: TextView
 	private var filter = 0
+	private var prefs: SharedPreferences? = null
+	private lateinit var barToggle: TextView
+	private lateinit var soundToggle: TextView
+
+	private fun barActive(): Boolean = prefs?.getBoolean("barra_activa", true) ?: true
+	private fun soundsActive(): Boolean = prefs?.getBoolean("sonidos", true) ?: true
+	private fun refreshToggles() {
+		if (::barToggle.isInitialized) {
+			val on = barActive()
+			barToggle.text = if (on) "● BARRA: ACTIVADA" else "○ BARRA: APAGADA"
+			barToggle.setBackgroundColor(if (on) RED else GREY)
+			barToggle.setTextColor(Color.WHITE)
+		}
+		if (::soundToggle.isInitialized) {
+			val on = soundsActive()
+			soundToggle.text = if (on) "♪" else "✕"
+			soundToggle.setTextColor(if (on) RED else GREY)
+		}
+	}
 
 	private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 	private fun px(v: Int) = dp(v).toFloat()
@@ -87,6 +107,7 @@ class MainActivity : AppCompatActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		Sonidos.init(this)
+		prefs = PreferenceManager.getDefaultSharedPreferences(this)
 		if (intent?.action == Intent.ACTION_APPLICATION_PREFERENCES) {
 			startActivity(Intent(this, SettingsActivity::class.java))
 			finish()
@@ -109,6 +130,20 @@ class MainActivity : AppCompatActivity() {
 		status = label("", 13f, GREY)
 		header.addView(status)
 
+		barToggle = label("", 14f, Color.WHITE, true).apply {
+			gravity = Gravity.CENTER
+			setPadding(dp(12), dp(8), dp(12), dp(8))
+			setOnClickListener { toggleBar() }
+		}
+		header.addView(barToggle, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8) })
+
+		soundToggle = label("♪", 18f, RED, true).apply {
+			gravity = Gravity.CENTER
+			setPadding(dp(14), dp(6), dp(14), dp(6))
+			setOnClickListener { toggleSounds() }
+		}
+		header.addView(soundToggle)
+
 		chips = LinearLayout(this).apply { setPadding(dp(16), dp(10), dp(16), dp(8)) }
 		list = column().apply { setPadding(dp(16), dp(16), dp(10), dp(12)) }
 
@@ -124,8 +159,22 @@ class MainActivity : AppCompatActivity() {
 	override fun onResume() {
 		super.onResume()
 		status.text = if (serviceOn()) "● BARRA ACTIVA" else "○ BARRA APAGADA · TOCÁ ACÁ"
+		refreshToggles()
 		buildChips()
 		buildCards()
+	}
+
+	private fun toggleBar() {
+		val p = prefs ?: return
+		p.edit().putBoolean("barra_activa", !barActive()).apply()
+		if (!serviceOn()) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+		refreshToggles()
+	}
+
+	private fun toggleSounds() {
+		val p = prefs ?: return
+		p.edit().putBoolean("sonidos", !soundsActive()).apply()
+		refreshToggles()
 	}
 
 	private fun buildChips() {
