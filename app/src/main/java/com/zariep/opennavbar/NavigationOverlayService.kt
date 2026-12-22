@@ -1117,7 +1117,7 @@ class NavigationOverlayService : AccessibilityService(),
 		mapOf("back" to backIcon, "home" to homeIcon, "recent" to recentIcon).forEach { (type, it) ->
 			it.setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
 			if (prefs.getBoolean("mask_custom_images", true)) it.setColorFilter(buttonColor) else it.clearColorFilter()
-			applyIconScale(it, type)
+			applyIconScale(it, type); it.alpha = 0f
 		}
 
 		loadCustomImages(backIcon, homeIcon, recentIcon)
