@@ -535,6 +535,7 @@ class NavigationOverlayService : AccessibilityService(),
 	}
 
 	private fun getCurrentBackgroundColor(): Int {
+		if (!powerManager.isPowerSaveMode && prefs.getBoolean("transparent_bar", true)) return Color.TRANSPARENT
 		val isPowerSave = powerManager.isPowerSaveMode
 		return if (isPowerSave) {
 			getColorPreference("background_color_powersave", "use_monet_background_color_powersave", "#FFFF0100")

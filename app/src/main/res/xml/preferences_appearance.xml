@@ -15,6 +15,11 @@
 			app:defaultValue="system"
 			app:useSimpleSummaryProvider="true" />
 
+		<SwitchPreferenceCompat
+			app:key="transparent_bar"
+			app:title="Barra transparente"
+			app:defaultValue="true" />
+
 		<Preference
 			app:key="background_color"
 			app:title="@string/pref_bg_color"
