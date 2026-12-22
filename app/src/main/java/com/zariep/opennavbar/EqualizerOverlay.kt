@@ -16,6 +16,7 @@ fun AnimatedBackgroundActivity.addEqualizerSwitch(root: LinearLayout) {
         text = "Ecualizador"
         isChecked = prefs.getBoolean("equalizer_enabled", false)
         setOnCheckedChangeListener { _, checked ->
+            ElectricFlicker.trigger(this@addEqualizerSwitch)
             prefs.edit().putBoolean("equalizer_enabled", checked).apply()
         }
     }

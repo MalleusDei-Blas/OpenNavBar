@@ -221,7 +221,13 @@ class MainActivity : AppCompatActivity() {
 		buildCards()
 	}
 
+	override fun onBackPressed() {
+		Sonidos.retroceder(this)
+		super.onBackPressed()
+	}
+
 	private fun toggleBar() {
+		ElectricFlicker.trigger(this)
 		val p = prefs ?: return
 		val nuevo = !barActive()
 		p.edit().putBoolean("barra_activa", nuevo).apply()
@@ -230,6 +236,7 @@ class MainActivity : AppCompatActivity() {
 	}
 
 	private fun toggleSounds() {
+		ElectricFlicker.trigger(this)
 		val p = prefs ?: return
 		val nuevo = !soundsActive()
 		p.edit().putBoolean("sonidos", nuevo).apply()
@@ -244,7 +251,7 @@ class MainActivity : AppCompatActivity() {
 				background = ComicBox(if (on) RED else PAPER, px(3), px(3), px(8))
 				setPadding(dp(18), dp(8), dp(21), dp(11))
 				setOnClickListener {
-					Sonidos.pagina(this@MainActivity)
+					Sonidos.entrarPestana(this@MainActivity)
 					filter = i
 					buildChips()
 					buildCards()
@@ -290,7 +297,7 @@ class MainActivity : AppCompatActivity() {
 		val box = column().apply {
 			background = ComicBox(PAPER, px(3), px(6))
 			setPadding(dp(14), dp(14), dp(20), dp(16))
-			setOnClickListener { Sonidos.pagina(this@MainActivity); onTap() }
+			setOnClickListener { Sonidos.entrarPestana(this@MainActivity); onTap() }
 		}
 		val top = LinearLayout(this)
 		top.addView(label(sample, 18f, ink).apply {

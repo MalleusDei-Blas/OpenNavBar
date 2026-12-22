@@ -42,7 +42,7 @@ class SettingsActivity : AppCompatActivity() {
 		toolbar.setBackgroundColor(RED)
 		toolbar.setTitleTextColor(PAPER)
 		toolbar.navigationIcon?.setTint(PAPER)
-		toolbar.setNavigationOnClickListener { Sonidos.clic(this); finish() }
+		toolbar.setNavigationOnClickListener { Sonidos.retroceder(this); finish() }
 		for (i in 0 until toolbar.childCount) {
 			(toolbar.getChildAt(i) as? TextView)?.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD_ITALIC))
 		}
@@ -61,6 +61,11 @@ class SettingsActivity : AppCompatActivity() {
 			}
 		}.attach()
 		viewPager.setCurrentItem(intent.getIntExtra("tab", 0), false)
+	}
+
+	override fun onBackPressed() {
+		Sonidos.retroceder(this)
+		super.onBackPressed()
 	}
 
 	private inner class ComicCards : RecyclerView.ItemDecoration() {

@@ -1,6 +1,9 @@
 package com.zariep.opennavbar
 
 import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -25,10 +28,30 @@ class ColorWheelView @JvmOverloads constructor(
 	private var hue = 0f
 	private var sat = 1f
 	private var dots: List<Dot> = emptyList()
+	private val vibrador: Vibrator? by lazy {
+		context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+	}
+	private var ultimoPulso = 0L
+	private val throttleMs = 40L
 
 	private data class Dot(val cx: Float, val cy: Float, val color: Int, val radius: Float)
 
 	private var onColorChanged: ((Int) -> Unit)? = null
+
+	private fun pulsoVibrar() {
+		val v = vibrador ?: return
+		val ahora = System.currentTimeMillis()
+		if (ahora - ultimoPulso < throttleMs) return
+		ultimoPulso = ahora
+		try {
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+				v.vibrate(VibrationEffect.createOneShot(15, VibrationEffect.DEFAULT_AMPLITUDE))
+			} else {
+				@Suppress("DEPRECATION")
+				v.vibrate(15)
+			}
+		} catch (e: Exception) {}
+	}
 
 	fun setOnColorChangedListener(l: (Int) -> Unit) { onColorChanged = l }
 
@@ -100,6 +123,7 @@ class ColorWheelView @JvmOverloads constructor(
 		if (event.action == MotionEvent.ACTION_DOWN || event.action == MotionEvent.ACTION_MOVE) {
 			parent.requestDisallowInterceptTouchEvent(true)
 			Sonidos.soldaduraOn(context)
+			pulsoVibrar()
 			val cx = width / 2f
 			val cy = height / 2f
 			val maxR = (minOf(width, height) / 2f) * 0.92f

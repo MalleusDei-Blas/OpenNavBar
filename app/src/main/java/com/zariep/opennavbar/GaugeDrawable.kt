@@ -88,7 +88,7 @@ fun AnimatedBackgroundActivity.addGaugeSwitch(root: LinearLayout) {
     root.addView(MaterialSwitch(this).apply {
         text = "Medidores (reemplazan al reloj)"
         isChecked = prefs.getBoolean("gauges_enabled", false)
-        setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean("gauges_enabled", on).apply() }
+        setOnCheckedChangeListener { _, on -> ElectricFlicker.trigger(this@addGaugeSwitch); prefs.edit().putBoolean("gauges_enabled", on).apply() }
     })
     fun colorButton(label: String, key: String, def: Int) {
         root.addView(MaterialButton(this).apply {

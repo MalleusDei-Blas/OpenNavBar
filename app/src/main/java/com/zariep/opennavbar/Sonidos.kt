@@ -10,6 +10,8 @@ object Sonidos {
 	private var pool: SoundPool? = null
 	private var clicId = 0
 	private var paginaId = 0
+	private var entrarPestanaId = 0
+	private var retrocederId = 0
 	private var soldadura: MediaPlayer? = null
 
 	private fun activos(c: Context) =
@@ -24,6 +26,8 @@ object Sonidos {
 		val p = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(attrs).build()
 		clicId = p.load(c.applicationContext, R.raw.clic, 1)
 		paginaId = p.load(c.applicationContext, R.raw.pagina, 1)
+		entrarPestanaId = p.load(c.applicationContext, R.raw.entrar_pestana, 1)
+		retrocederId = p.load(c.applicationContext, R.raw.retroceder, 1)
 		pool = p
 	}
 
@@ -37,6 +41,16 @@ object Sonidos {
 	fun pagina(c: Context) {
 		initPool(c)
 		if (activos(c)) pool?.play(paginaId, 1f, 1f, 1, 0, 1f)
+	}
+
+	fun entrarPestana(c: Context) {
+		initPool(c)
+		if (activos(c)) pool?.play(entrarPestanaId, 1f, 1f, 1, 0, 1f)
+	}
+
+	fun retroceder(c: Context) {
+		initPool(c)
+		if (activos(c)) pool?.play(retrocederId, 1f, 1f, 1, 0, 1f)
 	}
 
 	fun soldaduraOn(c: Context) {

@@ -77,7 +77,7 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
         header.addView(label("←", 24f, INK).apply {
             gravity = Gravity.CENTER
             background = ComicBox(PAPER, px(3), px(4))
-            setOnClickListener { Sonidos.clic(this@AnimatedBackgroundActivity); finish() }
+            setOnClickListener { Sonidos.retroceder(this@AnimatedBackgroundActivity); finish() }
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
         header.addView(label("  ORBIT ", 28f, INK, true))
         header.addView(label("BAR", 28f, RED, true))
@@ -130,9 +130,16 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
         content.addView(label(t, 14f, RED).apply { setPadding(0, dp(8), 0, dp(8)) })
     }
 
+    override fun onBackPressed() {
+        Sonidos.retroceder(this)
+        super.onBackPressed()
+    }
+
     private fun switch(key: String, turnOff: String? = null) {
         val on = prefs.getBoolean(key, false)
+        // electric flicker lo dispara el boton, no el switch()
         button(if (on) "✔  ACTIVADO · TOCÁ PARA APAGAR" else "ACTIVAR", on) {
+            ElectricFlicker.trigger(this@AnimatedBackgroundActivity)
             val e = prefs.edit().putBoolean(key, !on)
             if (!on && turnOff != null) e.putBoolean(turnOff, false)
             e.apply()
@@ -163,7 +170,7 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
                 background = ComicBox(if (on) RED else PAPER, px(3), px(3), px(8))
                 setPadding(dp(18), dp(8), dp(21), dp(11))
                 setOnClickListener {
-                    Sonidos.pagina(this@AnimatedBackgroundActivity)
+                    Sonidos.entrarPestana(this@AnimatedBackgroundActivity)
                     section = i
                     render()
                 }

@@ -38,7 +38,7 @@ fun AppCompatActivity.addClockSwitches(root: LinearLayout) {
         val s = MaterialSwitch(this)
         s.text = label
         s.isChecked = prefs.getBoolean(key, key == ClockOverlay.KEY_INFO)
-        s.setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+        s.setOnCheckedChangeListener { _, checked -> ElectricFlicker.trigger(this); prefs.edit().putBoolean(key, checked).apply() }
         root.addView(s)
     }
 }
