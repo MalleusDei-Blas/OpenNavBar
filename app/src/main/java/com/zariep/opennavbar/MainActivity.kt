@@ -17,13 +17,13 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.preference.PreferenceManager
 
-private const val INK = 0xFF1C150D.toInt()
-private const val RED = 0xFFD8202A.toInt()
-private const val CREAM = 0xFFF1EADC.toInt()
-private const val PAPER = 0xFFF9F5EA.toInt()
-private const val GREY = 0xFF6E6254.toInt()
+internal const val INK = 0xFF1C150D.toInt()
+internal const val RED = 0xFFD8202A.toInt()
+internal const val CREAM = 0xFFF1EADC.toInt()
+internal const val PAPER = 0xFFF9F5EA.toInt()
+internal const val GREY = 0xFF6E6254.toInt()
 
-private class ComicBox(
+internal class ComicBox(
 	private val fill: Int,
 	private val stroke: Float,
 	private val shadow: Float,
@@ -152,10 +152,10 @@ class MainActivity : AppCompatActivity() {
 		val extras = Intent(this, AnimatedBackgroundActivity::class.java)
 
 		if (filter != 2) {
-			card("FONDO ANIMADO", "GIF o WebP en loop", "▶", Color.WHITE, 0xFF6A11CB.toInt()) { startActivity(extras) }
-			card("ECUALIZADOR", "Se mueve con la música", "▂▇▅", 0xFF39FF14.toInt(), INK) { startActivity(extras) }
-			card("RELOJ RETRO", "Reloj a lo ancho de la barra", "12:45", 0xFF8FD8FF.toInt(), INK) { startActivity(extras) }
-			card("MEDIDORES", "Batería, RAM y temperatura", "◯", 0xFF39FF14.toInt(), INK, "NUEVO") { startActivity(extras) }
+			card("FONDO ANIMADO", "GIF o WebP en loop", "▶", Color.WHITE, 0xFF6A11CB.toInt()) { startActivity(extras.putExtra("section", 0)) }
+			card("ECUALIZADOR", "Se mueve con la música", "▂▇▅", 0xFF39FF14.toInt(), INK) { startActivity(extras.putExtra("section", 1)) }
+			card("RELOJ RETRO", "Reloj a lo ancho de la barra", "12:45", 0xFF8FD8FF.toInt(), INK) { startActivity(extras.putExtra("section", 2)) }
+			card("MEDIDORES", "Batería, RAM y temperatura", "◯", 0xFF39FF14.toInt(), INK, "NUEVO") { startActivity(extras.putExtra("section", 3)) }
 		}
 		if (filter != 1) {
 			card("COLOR E IMÁGENES", "Fondo e íconos de los botones", "●", ink, bar) { settings(0) }
