@@ -63,7 +63,8 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
         root.addView(remove)
 addClockSwitches(root)
 addEqualizerSwitch(root)
-        setContentView(root)
+addGaugeSwitch(root)
+        setContentView(android.widget.ScrollView(this).apply { addView(root) })
         refresh()
     }
 

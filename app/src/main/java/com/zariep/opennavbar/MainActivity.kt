@@ -93,6 +93,7 @@ class MainActivity : AppCompatActivity() {
 			0xFF39FF14.toInt(), Color.BLACK, Color.BLACK) { startActivity(extras) }
 		card("Reloj retro", "Reloj a lo ancho de la barra", "1  2  :  4  5",
 			0xFF8FD8FF.toInt(), 0xFF2A2A33.toInt(), 0xFF2A2A33.toInt()) { startActivity(extras) }
+		card("Medidores", "Batería, RAM y temperatura", "◯   ◯   ◯", orange, Color.BLACK, Color.BLACK) { startActivity(extras) }
 		card("Color e imágenes", "Fondo e íconos de los botones", "◀          ●          ■",
 			ink, bar, bar) { settings(0) }
 		card("Tamaño y posición", "Alto, ancho y ocultar", "↔     ↕",
