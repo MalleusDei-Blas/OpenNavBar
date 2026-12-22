@@ -102,7 +102,7 @@ class ComicSwitch(context: android.content.Context) : View(context) {
 				start()
 			}
 		} else {
-			setKnobPos(target)
+			applyKnobPos(target)
 		}
 		checked = value
 		invalidate()
@@ -112,7 +112,7 @@ class ComicSwitch(context: android.content.Context) : View(context) {
 		get() = knobX
 		set(value) { knobX = value; invalidate() }
 
-	private fun setKnobPos(x: Float) { knobX = x }
+	private fun applyKnobPos(x: Float) { knobX = x }
 
 	override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
 		setMeasuredDimension(trackW.toInt(), trackH.toInt())
