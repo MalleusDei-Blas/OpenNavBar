@@ -77,7 +77,7 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
         header.addView(label("←", 24f, INK).apply {
             gravity = Gravity.CENTER
             background = ComicBox(PAPER, px(3), px(4))
-            setOnClickListener { finish() }
+            setOnClickListener { Sonidos.clic(this@AnimatedBackgroundActivity); finish() }
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
         header.addView(label("  ORBIT ", 28f, INK, true))
         header.addView(label("BAR", 28f, RED, true))
@@ -136,6 +136,7 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
             val e = prefs.edit().putBoolean(key, !on)
             if (!on && turnOff != null) e.putBoolean(turnOff, false)
             e.apply()
+            Sonidos.clic(this@AnimatedBackgroundActivity)
             render()
         }
     }

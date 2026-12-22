@@ -223,13 +223,17 @@ class MainActivity : AppCompatActivity() {
 
 	private fun toggleBar() {
 		val p = prefs ?: return
-		p.edit().putBoolean("barra_activa", !barActive()).apply()
+		val nuevo = !barActive()
+		p.edit().putBoolean("barra_activa", nuevo).apply()
+		Sonidos.clic(this)
 		if (!serviceOn()) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
 	}
 
 	private fun toggleSounds() {
 		val p = prefs ?: return
-		p.edit().putBoolean("sonidos", !soundsActive()).apply()
+		val nuevo = !soundsActive()
+		p.edit().putBoolean("sonidos", nuevo).apply()
+		Sonidos.clic(this, forzar = true)
 	}
 
 	private fun buildChips() {

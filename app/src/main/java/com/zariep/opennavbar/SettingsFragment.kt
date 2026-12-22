@@ -849,6 +849,9 @@ open class SettingsFragment :
 		sharedPreferences: SharedPreferences?,
 		key: String?
 	) {
+		if (key != null && sharedPreferences?.all?.get(key) is Boolean) {
+			Sonidos.clic(requireContext())
+		}
 
 		if (key == "theme_mode") {
 

@@ -92,14 +92,14 @@ class ColorWheelView @JvmOverloads constructor(
 	}
 
 	override fun onDetachedFromWindow() {
-		Sonidos.zumbidoOff()
+		Sonidos.soldaduraOff()
 		super.onDetachedFromWindow()
 	}
 
 	override fun onTouchEvent(event: MotionEvent): Boolean {
 		if (event.action == MotionEvent.ACTION_DOWN || event.action == MotionEvent.ACTION_MOVE) {
 			parent.requestDisallowInterceptTouchEvent(true)
-			Sonidos.zumbidoOn(context)
+			Sonidos.soldaduraOn(context)
 			val cx = width / 2f
 			val cy = height / 2f
 			val maxR = (minOf(width, height) / 2f) * 0.92f
@@ -114,7 +114,7 @@ class ColorWheelView @JvmOverloads constructor(
 		}
 		if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
 			parent.requestDisallowInterceptTouchEvent(false)
-			Sonidos.zumbidoOff()
+			Sonidos.soldaduraOff()
 		}
 		return super.onTouchEvent(event)
 	}

@@ -42,7 +42,7 @@ class SettingsActivity : AppCompatActivity() {
 		toolbar.setBackgroundColor(RED)
 		toolbar.setTitleTextColor(PAPER)
 		toolbar.navigationIcon?.setTint(PAPER)
-		toolbar.setNavigationOnClickListener { finish() }
+		toolbar.setNavigationOnClickListener { Sonidos.clic(this); finish() }
 		for (i in 0 until toolbar.childCount) {
 			(toolbar.getChildAt(i) as? TextView)?.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD_ITALIC))
 		}
