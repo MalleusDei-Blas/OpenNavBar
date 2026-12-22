@@ -2,41 +2,87 @@ package com.zariep.opennavbar
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
+import android.graphics.*
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
+import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.graphics.ColorUtils
 import androidx.preference.PreferenceManager
-import com.google.android.material.card.MaterialCardView
+
+private const val INK = 0xFF1C150D.toInt()
+private const val RED = 0xFFD8202A.toInt()
+private const val CREAM = 0xFFF1EADC.toInt()
+private const val PAPER = 0xFFF9F5EA.toInt()
+private const val GREY = 0xFF6E6254.toInt()
+
+private class ComicBox(
+	private val fill: Int,
+	private val stroke: Float,
+	private val shadow: Float,
+	private val skew: Float = 0f
+) : Drawable() {
+	private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+	override fun draw(canvas: Canvas) {
+		val l = bounds.left + stroke / 2
+		val t = bounds.top + stroke / 2
+		val r = bounds.right - shadow - stroke / 2
+		val b = bounds.bottom - shadow - stroke / 2
+		val path = Path().apply {
+			moveTo(l + skew, t)
+			lineTo(r, t)
+			lineTo(r - skew, b)
+			lineTo(l, b)
+			close()
+		}
+		p.style = Paint.Style.FILL
+		p.color = INK
+		canvas.save()
+		canvas.translate(shadow, shadow)
+		canvas.drawPath(path, p)
+		canvas.restore()
+		p.color = fill
+		canvas.drawPath(path, p)
+		p.style = Paint.Style.STROKE
+		p.strokeWidth = stroke
+		p.color = INK
+		canvas.drawPath(path, p)
+	}
+
+	override fun setAlpha(alpha: Int) {}
+	override fun setColorFilter(colorFilter: ColorFilter?) {}
+	@Deprecated("Deprecated in Java")
+	override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
 
 class MainActivity : AppCompatActivity() {
 
-	private val orange = 0xFFFF7A1A.toInt()
-	private val dark = 0xFF101014.toInt()
-	private val surface = 0xFF1C1C22.toInt()
-	private val soft = 0xFFA6A6B0.toInt()
 	private lateinit var list: LinearLayout
+	private lateinit var chips: LinearLayout
 	private lateinit var status: TextView
+	private var filter = 0
 
 	private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+	private fun px(v: Int) = dp(v).toFloat()
 
-	private fun label(t: String, size: Float, color: Int) = TextView(this).apply {
+	private fun label(t: String, size: Float, color: Int, title: Boolean = false) = TextView(this).apply {
 		text = t
 		textSize = size
 		setTextColor(color)
+		typeface = Typeface.create(if (title) "sans-serif-condensed" else "sans-serif", Typeface.BOLD)
 	}
 
 	private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+	private fun rule() = View(this).apply { setBackgroundColor(INK) }
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -45,39 +91,57 @@ class MainActivity : AppCompatActivity() {
 			finish()
 			return
 		}
-		val mode = PreferenceManager.getDefaultSharedPreferences(this).getString("theme_mode", "system")
-		AppCompatDelegate.setDefaultNightMode(
-			when (mode) {
-				"light" -> AppCompatDelegate.MODE_NIGHT_NO
-				"dark" -> AppCompatDelegate.MODE_NIGHT_YES
-				else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-			}
-		)
-		window.statusBarColor = orange
-		window.navigationBarColor = dark
+		window.statusBarColor = CREAM
+		window.navigationBarColor = INK
+		window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
 
 		val header = column().apply {
-			setBackgroundColor(orange)
-			setPadding(dp(20), dp(18), dp(20), dp(18))
+			setPadding(dp(16), dp(16), dp(16), dp(12))
 			setOnClickListener {
 				if (!serviceOn()) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
 			}
 		}
-		header.addView(label("OrbitBar", 28f, Color.WHITE).apply { typeface = Typeface.DEFAULT_BOLD })
-		status = label("", 14f, Color.WHITE)
+		val name = LinearLayout(this)
+		name.addView(label("ORBIT ", 36f, INK, true))
+		name.addView(label("BAR", 36f, RED, true))
+		header.addView(name)
+		status = label("", 13f, GREY)
 		header.addView(status)
 
-		list = column().apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
-		val root = column().apply { setBackgroundColor(dark) }
+		chips = LinearLayout(this).apply { setPadding(dp(16), dp(10), dp(16), dp(8)) }
+		list = column().apply { setPadding(dp(16), dp(16), dp(10), dp(12)) }
+
+		val root = column().apply { setBackgroundColor(CREAM) }
 		root.addView(header)
+		root.addView(rule(), LinearLayout.LayoutParams(-1, dp(3)))
+		root.addView(chips)
+		root.addView(rule(), LinearLayout.LayoutParams(-1, dp(3)))
 		root.addView(ScrollView(this).apply { addView(list) })
 		setContentView(root)
 	}
 
 	override fun onResume() {
 		super.onResume()
-		status.text = if (serviceOn()) "● Barra activa" else "○ Barra apagada: tocá acá para activarla"
+		status.text = if (serviceOn()) "● BARRA ACTIVA" else "○ BARRA APAGADA · TOCÁ ACÁ"
+		buildChips()
 		buildCards()
+	}
+
+	private fun buildChips() {
+		chips.removeAllViews()
+		listOf("TODOS", "ANIMACIONES", "BARRA").forEachIndexed { i, t ->
+			val on = i == filter
+			val chip = label(t, 15f, if (on) Color.WHITE else INK, true).apply {
+				background = ComicBox(if (on) RED else PAPER, px(3), px(3), px(8))
+				setPadding(dp(18), dp(8), dp(21), dp(11))
+				setOnClickListener {
+					filter = i
+					buildChips()
+					buildCards()
+				}
+			}
+			chips.addView(chip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(10) })
+		}
 	}
 
 	private fun buildCards() {
@@ -87,23 +151,21 @@ class MainActivity : AppCompatActivity() {
 		val ink = if (ColorUtils.calculateLuminance(bar) > 0.5) Color.BLACK else Color.WHITE
 		val extras = Intent(this, AnimatedBackgroundActivity::class.java)
 
-		card("Fondo animado", "GIF o WebP en loop", "◀          ●          ■",
-			Color.WHITE, 0xFF6A11CB.toInt(), 0xFF00B4D8.toInt()) { startActivity(extras) }
-		card("Ecualizador", "Se mueve con la música", "▁▃▅▇▆▄▂▃▅▇▅▃▁",
-			0xFF39FF14.toInt(), Color.BLACK, Color.BLACK) { startActivity(extras) }
-		card("Reloj retro", "Reloj a lo ancho de la barra", "1  2  :  4  5",
-			0xFF8FD8FF.toInt(), 0xFF2A2A33.toInt(), 0xFF2A2A33.toInt()) { startActivity(extras) }
-		card("Medidores", "Batería, RAM y temperatura", "◯   ◯   ◯", orange, Color.BLACK, Color.BLACK) { startActivity(extras) }
-		card("Color e imágenes", "Fondo e íconos de los botones", "◀          ●          ■",
-			ink, bar, bar) { settings(0) }
-		card("Tamaño y posición", "Alto, ancho y ocultar", "↔     ↕",
-			Color.WHITE, 0xFF33333D.toInt(), 0xFF33333D.toInt()) { settings(1) }
-		card("Acciones y gestos", "Toques largos y deslizamientos", "●  →  →  →",
-			orange, 0xFF33333D.toInt(), 0xFF33333D.toInt()) { settings(2) }
+		if (filter != 2) {
+			card("FONDO ANIMADO", "GIF o WebP en loop", "▶", Color.WHITE, 0xFF6A11CB.toInt()) { startActivity(extras) }
+			card("ECUALIZADOR", "Se mueve con la música", "▂▇▅", 0xFF39FF14.toInt(), INK) { startActivity(extras) }
+			card("RELOJ RETRO", "Reloj a lo ancho de la barra", "12:45", 0xFF8FD8FF.toInt(), INK) { startActivity(extras) }
+			card("MEDIDORES", "Batería, RAM y temperatura", "◯", 0xFF39FF14.toInt(), INK, "NUEVO") { startActivity(extras) }
+		}
+		if (filter != 1) {
+			card("COLOR E IMÁGENES", "Fondo e íconos de los botones", "●", ink, bar) { settings(0) }
+			card("TAMAÑO Y POSICIÓN", "Alto, ancho y ocultar", "↔", INK, PAPER) { settings(1) }
+			card("ACCIONES Y GESTOS", "Toques largos y deslizamientos", "→", Color.WHITE, RED) { settings(2) }
+		}
 
-		list.addView(label("Información de la app", 14f, soft).apply {
+		list.addView(label("INFORMACIÓN DE LA APP  ›", 13f, GREY).apply {
 			gravity = Gravity.CENTER
-			setPadding(0, dp(12), 0, dp(12))
+			setPadding(0, dp(8), 0, dp(12))
 			setOnClickListener {
 				startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
 			}
@@ -114,28 +176,35 @@ class MainActivity : AppCompatActivity() {
 		startActivity(Intent(this, SettingsActivity::class.java).putExtra("tab", tab))
 	}
 
-	private fun card(title: String, sub: String, sample: String, ink: Int, from: Int, to: Int, onTap: () -> Unit) {
-		val box = column().apply { setPadding(dp(16), dp(14), dp(16), dp(16)) }
-		val top = LinearLayout(this)
-		top.addView(label(title, 18f, Color.WHITE), LinearLayout.LayoutParams(0, -2, 1f))
-		top.addView(label("✎", 20f, orange))
-		box.addView(top)
-		box.addView(label(sub, 13f, soft))
-		val preview = label(sample, 18f, ink).apply {
-			gravity = Gravity.CENTER
-			background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(from, to)).apply {
-				cornerRadius = dp(12).toFloat()
-			}
-		}
-		box.addView(preview, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(10) })
-		val c = MaterialCardView(this).apply {
-			setCardBackgroundColor(surface)
-			radius = dp(18).toFloat()
-			strokeWidth = 0
+	private fun card(title: String, sub: String, sample: String, ink: Int, fill: Int, tag: String? = null, onTap: () -> Unit) {
+		val box = column().apply {
+			background = ComicBox(PAPER, px(3), px(6))
+			setPadding(dp(14), dp(14), dp(20), dp(16))
 			setOnClickListener { onTap() }
-			addView(box)
 		}
-		list.addView(c, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+		val top = LinearLayout(this)
+		top.addView(label(sample, 18f, ink).apply {
+			gravity = Gravity.CENTER
+			background = ComicBox(fill, px(3), 0f)
+		}, LinearLayout.LayoutParams(dp(62), dp(62)))
+
+		val texts = column().apply { setPadding(dp(14), 0, 0, 0) }
+		if (tag != null) {
+			texts.addView(label(tag, 11f, Color.WHITE).apply {
+				background = ComicBox(RED, px(2), 0f)
+				setPadding(dp(8), dp(2), dp(8), dp(2))
+			}, LinearLayout.LayoutParams(-2, -2))
+		}
+		texts.addView(label(title, 22f, INK, true))
+		texts.addView(label(sub, 12f, GREY))
+		top.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+		box.addView(top)
+
+		box.addView(View(this).apply { setBackgroundColor(0xFFB7AE9F.toInt()) },
+			LinearLayout.LayoutParams(-1, dp(2)).apply { topMargin = dp(12); bottomMargin = dp(8) })
+		box.addView(label("ABRIR  ›", 13f, INK).apply { gravity = Gravity.END })
+
+		list.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 	}
 
 	private fun serviceOn(): Boolean {
