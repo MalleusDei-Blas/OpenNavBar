@@ -59,6 +59,7 @@ class NavigationOverlayService : AccessibilityService(),
 
 	private var currentOrientation = Configuration.ORIENTATION_PORTRAIT
 	private var currentRotation = android.view.Surface.ROTATION_0
+	private var stableNavBarThickness = 0
 	// Orientation whose rotate_* action ran last, so each orientation change runs its action once.
 	private var actedOrientation = Configuration.ORIENTATION_UNDEFINED
 
@@ -156,6 +157,7 @@ class NavigationOverlayService : AccessibilityService(),
 		}
 
 		currentOrientation = resources.configuration.orientation
+		stableNavBarThickness = readStableNavBarThickness()
 		actedOrientation = currentOrientation
 		prefs.registerOnSharedPreferenceChangeListener(this)
 
@@ -566,25 +568,27 @@ class NavigationOverlayService : AccessibilityService(),
 		}
 	}
 
+	private fun readStableNavBarThickness(): Int {
+		return try {
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+				resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
+				val bottom = windowManager.currentWindowMetrics.windowInsets
+					.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.navigationBars()).bottom
+				if (bottom > 0) return bottom
+			}
+
+			val id = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+			if (id != 0) resources.getDimensionPixelSize(id)
+			else dpToPx(prefs.getInt("nav_height", 60))
+		} catch (_: Exception) {
+			dpToPx(prefs.getInt("nav_height", 60))
+		}
+	}
+
 	private fun getSystemNavBarThickness(position: String): Int {
 		val fallback = dpToPx(prefs.getInt("nav_height", 60))
 		if (!prefs.getBoolean("auto_nav_height", true)) return fallback
-
-		return try {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-				val insets = windowManager.currentWindowMetrics.windowInsets
-					.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.navigationBars())
-				val thickness = maxOf(insets.left, insets.top, insets.right, insets.bottom)
-				if (thickness > 0) thickness else fallback
-			} else {
-				val resourceName = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
-					"navigation_bar_height_landscape" else "navigation_bar_height"
-				val id = resources.getIdentifier(resourceName, "dimen", "android")
-				if (id != 0) resources.getDimensionPixelSize(id) else fallback
-			}
-		} catch (_: Exception) {
-			fallback
-		}
+		return stableNavBarThickness.takeIf { it > 0 } ?: fallback
 	}
 
 	private fun updateOverlayLive() {
