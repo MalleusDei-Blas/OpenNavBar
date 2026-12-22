@@ -369,12 +369,12 @@ class NavigationOverlayService : AccessibilityService(),
 		return try {
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
 				val insets = windowManager.currentWindowMetrics.windowInsets
-				val type = android.view.WindowInsets.Type.navigationBars()
+				val type = android.view.WindowInsets.Type.statusBars()
 				// No navigation bar at all (for example while its host restarts) is not fullscreen.
 				insets.isVisible(type) || insets.getInsetsIgnoringVisibility(type) == android.graphics.Insets.NONE
 			} else {
 				ViewCompat.getRootWindowInsets(overlayView ?: return true)
-					?.isVisible(WindowInsetsCompat.Type.navigationBars()) ?: true
+					?.isVisible(WindowInsetsCompat.Type.statusBars()) ?: true
 			}
 		} catch (_: Exception) {
 			true
