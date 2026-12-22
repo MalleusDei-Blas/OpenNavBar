@@ -136,6 +136,7 @@ class MainActivity : AppCompatActivity() {
 				background = ComicBox(if (on) RED else PAPER, px(3), px(3), px(8))
 				setPadding(dp(18), dp(8), dp(21), dp(11))
 				setOnClickListener {
+					Sonidos.pagina(this@MainActivity)
 					filter = i
 					buildChips()
 					buildCards()
