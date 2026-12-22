@@ -438,7 +438,7 @@ class NavigationOverlayService : AccessibilityService(),
 		handler.removeCallbacks(rotationSettleRunnable)
 		handler.postDelayed(rotationSettleRunnable, 500)
 
-		updateOverlayLive()
+		updateOverlayLive(); if (orientation == Configuration.ORIENTATION_LANDSCAPE) overlayView?.visibility = View.GONE else if (!isHidden) overlayView?.visibility = View.VISIBLE
 		showRevealZone()
 		runRotationAction()
 	}
@@ -888,7 +888,7 @@ class NavigationOverlayService : AccessibilityService(),
 	}
 
 	private fun showOverlayAnimated() {
-		val view = overlayView ?: return
+		val view = overlayView ?: return; if (currentOrientation == Configuration.ORIENTATION_LANDSCAPE) return
 		isManuallyHidden = false
 		// A hide animation that is still running counts as hidden: cancel it and show again.
 		if (!isHidden && !isHiding) return
