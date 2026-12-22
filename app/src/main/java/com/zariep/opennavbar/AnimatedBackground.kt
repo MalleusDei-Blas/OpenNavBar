@@ -68,11 +68,11 @@ object AnimatedBackground {
         if (eq) { val st = prefs.getString("equalizer_style", "bars") ?: "bars"; layers.add(if (st == "bars") EqualizerDrawable(context) else NeonEqualizerDrawable(context, st)) }
         val gauges = prefs.getBoolean("gauges_enabled", false)
         if (gauges) layers.add(GaugeDrawable(context, prefs))
-        if (clock && !gauges) layers.add(ClockDrawable(context))
+        if (clock && !gauges) layers.add(if (prefs.getString("clock_style", "retro") == "matrix") MatrixClockDrawable(context) else ClockDrawable(context))
         view.background = if (layers.size > 1) LayerDrawable(layers.toTypedArray()) else base
         startAnimation(animated)
         if (view is ViewGroup) {
-            for (i in 0 until view.childCount) view.getChildAt(i).alpha = if (clock || gauges) 0.35f else 1f
+            for (i in 0 until view.childCount) view.getChildAt(i).alpha = if (clock && !gauges && prefs.getString("clock_style", "retro") == "matrix") 0.15f else if (clock || gauges) 0.35f else 1f
         }
     }
 

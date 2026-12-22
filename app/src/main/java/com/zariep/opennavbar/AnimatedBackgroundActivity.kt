@@ -206,6 +206,7 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
             2 -> {
                 hero("RELOJ RETRO", "Reloj a lo ancho de la barra. Al activarlo se apagan los medidores.")
                 switch(ClockOverlay.KEY_ENABLED, "gauges_enabled")
+                addMatrixSwitch(content)
             }
             else -> {
                 hero("MEDIDORES", "Batería, RAM y temperatura. Al activarlos se apaga el reloj.")
