@@ -5,7 +5,7 @@ import android.widget.TextView
 object Scramble {
     private val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@%&*".toCharArray()
 
-    fun shuffle(tv: TextView, durationMs: Long = 600L) {
+    fun shuffle(tv: TextView, durationMs: Long = 1100L) {
         val original = tv.text?.toString() ?: return
         if (original.isEmpty()) return
         val len = original.length
@@ -25,7 +25,7 @@ object Scramble {
                     else sb.append(chars[(Math.random() * chars.size).toInt()])
                 }
                 tv.text = sb.toString()
-                tv.postDelayed(this, 50L)
+                tv.postDelayed(this, 85L)
             }
         }
         tv.postDelayed(runnable, 80L)
