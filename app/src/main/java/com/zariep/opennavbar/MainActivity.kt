@@ -144,6 +144,7 @@ class MainActivity : AppCompatActivity() {
 	private var prefs: SharedPreferences? = null
 	private lateinit var barSwitch: ComicSwitch
 	private lateinit var soundSwitch: ComicSwitch
+	private var scrambleDone = false
 
 	private fun barActive(): Boolean = prefs?.getBoolean("barra_activa", true) ?: true
 	private fun soundsActive(): Boolean = prefs?.getBoolean("sonidos", true) ?: true
@@ -155,11 +156,12 @@ class MainActivity : AppCompatActivity() {
 	private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 	private fun px(v: Int) = dp(v).toFloat()
 
-	private fun label(t: String, size: Float, color: Int, title: Boolean = false) = TextView(this).apply {
+	private fun label(t: String, size: Float, color: Int, title: Boolean = false, scramble: Boolean = false) = TextView(this).apply {
 		text = t
 		textSize = size
 		setTextColor(color)
 		typeface = Typeface.create(if (title) "sans-serif-condensed" else "sans-serif", Typeface.BOLD)
+		if (scramble && !scrambleDone) Scramble.shuffle(this)
 	}
 
 	private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -187,7 +189,7 @@ class MainActivity : AppCompatActivity() {
 		name.addView(label("BAR", 36f, RED, true))
 		header.addView(name)
 		val barRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-		barRow.addView(label("BARRA", 14f, INK, true).apply { setPadding(0, 0, dp(10), 0) })
+		barRow.addView(label("BARRA", 14f, INK, true, scramble = true).apply { setPadding(0, 0, dp(10), 0) })
 		barSwitch = ComicSwitch(this).apply {
 			onToggle = { toggleBar() }
 		}
@@ -198,7 +200,7 @@ class MainActivity : AppCompatActivity() {
 			onToggle = { toggleSounds() }
 		}
 		val soundRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-		soundRow.addView(label("♪", 18f, RED, true).apply { setPadding(0, 0, dp(6), 0) })
+		soundRow.addView(label("♪", 18f, RED, true, scramble = true).apply { setPadding(0, 0, dp(6), 0) })
 		soundRow.addView(soundSwitch)
 		header.addView(soundRow)
 
@@ -212,6 +214,7 @@ class MainActivity : AppCompatActivity() {
 		root.addView(rule(), LinearLayout.LayoutParams(-1, dp(3)))
 		root.addView(ScrollView(this).apply { addView(list) })
 		setContentView(root)
+		scrambleDone = true
 	}
 
 	override fun onResume() {
@@ -247,7 +250,7 @@ class MainActivity : AppCompatActivity() {
 		chips.removeAllViews()
 		listOf("TODOS", "ANIMACIONES", "BARRA").forEachIndexed { i, t ->
 			val on = i == filter
-			val chip = label(t, 15f, if (on) Color.WHITE else INK, true).apply {
+			val chip = label(t, 15f, if (on) Color.WHITE else INK, true, scramble = true).apply {
 				background = ComicBox(if (on) RED else PAPER, px(3), px(3), px(8))
 				setPadding(dp(18), dp(8), dp(21), dp(11))
 				setOnClickListener {
@@ -280,7 +283,7 @@ class MainActivity : AppCompatActivity() {
 			card("ACCIONES Y GESTOS", "Toques largos y deslizamientos", "→", Color.WHITE, RED) { settings(2) }
 		}
 
-		list.addView(label("INFORMACIÓN DE LA APP  ›", 13f, GREY).apply {
+		list.addView(label("INFORMACIÓN DE LA APP  ›", 13f, GREY, scramble = true).apply {
 			gravity = Gravity.CENTER
 			setPadding(0, dp(8), 0, dp(12))
 			setOnClickListener {
@@ -307,19 +310,19 @@ class MainActivity : AppCompatActivity() {
 
 		val texts = column().apply { setPadding(dp(14), 0, 0, 0) }
 		if (tag != null) {
-			texts.addView(label(tag, 11f, Color.WHITE).apply {
+			texts.addView(label(tag, 11f, Color.WHITE, scramble = true).apply {
 				background = ComicBox(RED, px(2), 0f)
 				setPadding(dp(8), dp(2), dp(8), dp(2))
 			}, LinearLayout.LayoutParams(-2, -2))
 		}
-		texts.addView(label(title, 22f, INK, true))
-		texts.addView(label(sub, 12f, GREY))
+		texts.addView(label(title, 22f, INK, true, scramble = true))
+		texts.addView(label(sub, 12f, GREY, scramble = true))
 		top.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
 		box.addView(top)
 
 		box.addView(View(this).apply { setBackgroundColor(0xFFB7AE9F.toInt()) },
 			LinearLayout.LayoutParams(-1, dp(2)).apply { topMargin = dp(12); bottomMargin = dp(8) })
-		box.addView(label("ABRIR  ›", 13f, INK).apply { gravity = Gravity.END })
+		box.addView(label("ABRIR  ›", 13f, INK, scramble = true).apply { gravity = Gravity.END })
 
 		list.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 	}
