@@ -1,12 +1,16 @@
 package com.zariep.opennavbar
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.RenderEffect
 import android.graphics.Shader
+import android.graphics.Typeface
 import android.os.Build
 import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.SeekBar
 import android.widget.TextView
@@ -26,9 +30,7 @@ class ColorPickerDialog(
 
 	init {
 		setView(binding.root)
-
-		// Fondo semitransparente del diálogo (70% transparente)
-		binding.root.setBackgroundColor(Color.argb(77, 0, 0, 0)) // 0x4D = 77 ~ 30% opaco
+		binding.root.setBackgroundColor(Color.argb(77, 0, 0, 0))
 
 		val hsv = FloatArray(3)
 		Color.colorToHSV(initialColor, hsv)
@@ -50,11 +52,14 @@ class ColorPickerDialog(
 
 	override fun show() {
 		super.show()
-		// Fondo transparente real de la ventana del diálogo (para que se vea el blur detras)
 		window?.setBackgroundDrawableResource(android.R.color.transparent)
 		window?.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
 		window?.setDimAmount(0.15f)
 		aplicarBlurFondo()
+		val pos = getButton(BUTTON_POSITIVE)
+		val neg = getButton(BUTTON_NEGATIVE)
+		pos?.setTextColor(Color.BLACK); pos?.setTypeface(pos?.typeface, Typeface.BOLD)
+		neg?.setTextColor(Color.BLACK); neg?.setTypeface(neg?.typeface, Typeface.BOLD)
 	}
 
 	override fun dismiss() {
@@ -64,19 +69,13 @@ class ColorPickerDialog(
 
 	private fun aplicarBlurFondo() {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-		val activity = (context as? android.app.Activity)
-			?: return
-		val decor = activity.window?.decorView ?: return
-		decor.setRenderEffect(
-			RenderEffect.createBlurEffect(40f, 40f, Shader.TileMode.CLAMP)
-		)
+		val decor = (context as? Activity)?.window?.decorView ?: return
+		decor.setRenderEffect(RenderEffect.createBlurEffect(40f, 40f, Shader.TileMode.CLAMP))
 	}
 
 	private fun quitarBlurFondo() {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-		val activity = (context as? android.app.Activity)
-			?: return
-		val decor = activity.window?.decorView ?: return
+		val decor = (context as? Activity)?.window?.decorView ?: return
 		decor.setRenderEffect(null)
 	}
 
@@ -130,23 +129,14 @@ class ColorPickerDialog(
 	}
 
 	private fun negritaTextos() {
-		val root = binding.root
-		fun apply(v: android.view.View?) {
+		fun apply(v: View?) {
 			if (v is TextView) {
 				v.setTextColor(Color.BLACK)
-				v.setTypeface(v.typeface, android.graphics.Typeface.BOLD)
-			} else if (v is android.view.ViewGroup) {
+				v.setTypeface(v.typeface, Typeface.BOLD)
+			} else if (v is ViewGroup) {
 				for (i in 0 until v.childCount) apply(v.getChildAt(i))
 			}
 		}
-		apply(root)
-	}
-
-	override fun show() {
-		super.show()
-		val pos = getButton(BUTTON_POSITIVE)
-		val neg = getButton(BUTTON_NEGATIVE)
-		pos?.setTextColor(Color.BLACK); pos?.setTypeface(pos?.typeface, android.graphics.Typeface.BOLD)
-		neg?.setTextColor(Color.BLACK); neg?.setTypeface(neg?.typeface, android.graphics.Typeface.BOLD)
+		apply(binding.root)
 	}
 }
