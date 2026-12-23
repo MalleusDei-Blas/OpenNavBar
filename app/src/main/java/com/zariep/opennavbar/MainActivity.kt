@@ -279,6 +279,7 @@ class MainActivity : AppCompatActivity() {
 			card("COLOR E IMÁGENES", "Fondo e íconos de los botones", "●", ink, bar) { settings(0) }
 			card("TAMAÑO Y POSICIÓN", "Alto, ancho y ocultar", "↔", INK, PAPER) { settings(1) }
 			card("ACCIONES Y GESTOS", "Toques largos y deslizamientos", "→", Color.WHITE, RED) { settings(2) }
+			card("BARRA DE ARRIBA", "Encender y color de los íconos", "▔", Color.WHITE, 0xFF0D1030.toInt()) { topBarDialog() }
 		}
 
 		list.addView(label("INFORMACIÓN DE LA APP  ›", 13f, GREY, scramble = true).apply {

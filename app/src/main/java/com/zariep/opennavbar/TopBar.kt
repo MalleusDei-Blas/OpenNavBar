@@ -61,12 +61,13 @@ object TopBar {
 				if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
 				(c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, lp)
 				view = v
+				android.widget.Toast.makeText(c, "Barra de arriba creada: $alto px", 1).show()
 			}
 			val v = view ?: return
 			AnimatedBackground.applyTo(c, prefs, v, color() or 0xFF000000.toInt())
 			v.invalidate()
 		} catch (e: Exception) {
-			android.util.Log.w("TopBar", "no se pudo mostrar", e)
+			android.widget.Toast.makeText(c, "Error barra: $e", 1).show()
 		}
 	}
 }
@@ -86,7 +87,6 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 
 	init {
 		setOnApplyWindowInsetsListener { _, i ->
-			if (Build.VERSION.SDK_INT >= 30) visibles = i.isVisible(WindowInsets.Type.statusBars())
 			ver()
 			i
 		}
@@ -145,4 +145,21 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 		canvas.drawText("$nivel%", 70 * d, m + 4.5f * d, p)
 		p.clearShadowLayer()
 	}
+}
+
+fun android.app.Activity.topBarDialog() {
+	val p = PreferenceManager.getDefaultSharedPreferences(this)
+	val on = p.getBoolean("top_bar_enabled", false)
+	val opciones = arrayOf(if (on) "Apagar" else "Encender", "Color de los íconos")
+	android.app.AlertDialog.Builder(this).setTitle("Barra de arriba").setItems(opciones) { _, i ->
+		if (i == 0) {
+			p.edit().putBoolean("top_bar_enabled", !on).apply()
+		} else {
+			val nombres = resources.getStringArray(R.array.top_color_names)
+			val colores = resources.getStringArray(R.array.top_color_values)
+			android.app.AlertDialog.Builder(this).setTitle("Color de los íconos").setItems(nombres) { _, k ->
+				p.edit().putString("top_bar_icon_color", colores[k]).apply()
+			}.show()
+		}
+	}.show()
 }
