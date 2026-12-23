@@ -90,7 +90,7 @@ fun AppCompatActivity.addMatrixSwitch(root: LinearLayout) {
     group.setPadding(p, p, p, p)
     val current = prefs.getString("clock_style", "retro")
     val keys = HashMap<Int, String>()
-    for ((key, label) in listOf("retro" to "Retro", "matrix" to "Matrix", "gold" to "Dorado")) {
+    for ((key, label) in listOf("retro" to "Retro", "matrix" to "Matrix", "gold" to "Dorado", "eq" to "Ecualizador")) {
         val r = android.widget.RadioButton(this)
         r.id = android.view.View.generateViewId()
         r.text = label
