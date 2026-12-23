@@ -217,6 +217,7 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
                 colorButton("HORA DEL ECUALIZADOR", "eq_time_color", Color.WHITE)
                 heading("COLOR CIELO")
                 colorButton("HORA DEL CIELO", "sky_time_color", Color.WHITE)
+                addWeatherControls(content)
             }
             else -> {
                 hero("MEDIDORES", "Batería, RAM y temperatura. Al activarlos se apaga el reloj.")

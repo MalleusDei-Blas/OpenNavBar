@@ -13,6 +13,7 @@ import java.util.Locale
 class SkyClockDrawable(context: Context) : Drawable() {
     private val dp = context.resources.displayMetrics.density
     private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+    private val app = context.applicationContext
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sky = Paint()
     private val time = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -32,6 +33,7 @@ class SkyClockDrawable(context: Context) : Drawable() {
         val w = b.width().toFloat()
         val h = b.height().toFloat()
         if (w <= 0f || h <= 0f) return
+        Weather.refresh(app)
         val weather = prefs.getBoolean("weather_enabled", false)
         val scene = if (weather) prefs.getString("weather_scene", "sunny") else "sunny"
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
