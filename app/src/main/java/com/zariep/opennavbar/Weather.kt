@@ -37,25 +37,25 @@ object Weather {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         if (!prefs.getBoolean("weather_enabled", false) || busy) return
         val now = System.currentTimeMillis()
-        if (!force && (now - prefs.getLong("wx_last", 0L) < 1800000L || now - lastTry < 300000L)) return
+        if (!force && (now - prefs.getLong("wx_last", 0L) < 600000L || now - lastTry < 300000L)) return
         busy = true
         lastTry = now
         val lat = prefs.getString("weather_lat", "-43.25")
         val lon = prefs.getString("weather_lon", "-65.31")
         Thread {
             try {
-                val j = get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code&daily=sunrise,sunset&timezone=auto")
+                val j = get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code,cloud_cover,wind_direction_10m&daily=sunrise,sunset&timezone=auto")
                 val cur = j.getJSONObject("current")
                 val day = j.getJSONObject("daily")
                 val code = cur.getInt("weather_code")
                 val t = minutes(cur.getString("time"))
                 val rise = minutes(day.getJSONArray("sunrise").getString(0))
                 val set = minutes(day.getJSONArray("sunset").getString(0))
-                val scene = if (code <= 1) "sunny" else if (code < 51) "cloudy" else "rain"
+                val scene = if (code <= 1 && cur.getInt("cloud_cover") < 50) "sunny" else if (code < 51) "cloudy" else "rain"
                 val phase = if (t < rise - 20 || t > set + 30) "night" else if (t >= set - 60) "sunset" else "day"
                 if (lat == prefs.getString("weather_lat", "-43.25")) {
                     prefs.edit()
-                        .putString("weather_temp", "${Math.round(cur.getDouble("temperature_2m"))}°C")
+                        .putString("weather_temp", "${Math.round(cur.getDouble("temperature_2m"))}°C " + "↓↙←↖↑↗→↘"[((cur.getInt("wind_direction_10m") + 22) / 45) % 8])
                         .putString("weather_scene", scene)
                         .putString("weather_phase", phase)
                         .putLong("wx_last", System.currentTimeMillis())
