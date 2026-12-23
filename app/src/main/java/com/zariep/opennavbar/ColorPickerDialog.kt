@@ -3,7 +3,11 @@ package com.zariep.opennavbar
 import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Color
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
 import android.view.LayoutInflater
+import android.view.WindowManager
 import android.widget.SeekBar
 import com.zariep.opennavbar.databinding.DialogColorPickerBinding
 import kotlin.math.roundToInt
@@ -22,6 +26,9 @@ class ColorPickerDialog(
 	init {
 		setView(binding.root)
 
+		// Fondo semitransparente del diálogo (70% transparente)
+		binding.root.setBackgroundColor(Color.argb(77, 0, 0, 0)) // 0x4D = 77 ~ 30% opaco
+
 		val hsv = FloatArray(3)
 		Color.colorToHSV(initialColor, hsv)
 		brightness = hsv[2].coerceIn(0f, 1f)
@@ -37,6 +44,38 @@ class ColorPickerDialog(
 		setButton(BUTTON_NEGATIVE, context.getString(R.string.dialog_cancel)) { _, _ ->
 			dismiss()
 		}
+	}
+
+	override fun show() {
+		super.show()
+		// Fondo transparente real de la ventana del diálogo (para que se vea el blur detras)
+		window?.setBackgroundDrawableResource(android.R.color.transparent)
+		window?.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+		window?.setDimAmount(0.15f)
+		aplicarBlurFondo()
+	}
+
+	override fun dismiss() {
+		quitarBlurFondo()
+		super.dismiss()
+	}
+
+	private fun aplicarBlurFondo() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+		val activity = (context as? android.app.Activity)
+			?: return
+		val decor = activity.window?.decorView ?: return
+		decor.setRenderEffect(
+			RenderEffect.createBlurEffect(40f, 40f, Shader.TileMode.CLAMP)
+		)
+	}
+
+	private fun quitarBlurFondo() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+		val activity = (context as? android.app.Activity)
+			?: return
+		val decor = activity.window?.decorView ?: return
+		decor.setRenderEffect(null)
 	}
 
 	private fun setupWheel() {
