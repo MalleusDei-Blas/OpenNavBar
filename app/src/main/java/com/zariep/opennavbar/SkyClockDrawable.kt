@@ -101,9 +101,9 @@ class SkyClockDrawable(context: Context) : Drawable() {
         val s = fmt.format(Date())
         val base = cy - (time.ascent() + time.descent()) / 2f
         time.color = 0x99000000.toInt()
-        canvas.drawText(s, b.exactCenterX() + dp, base + dp, time)
+        if (!SinHora.activo) canvas.drawText(s, b.exactCenterX() + dp, base + dp, time)
         time.color = timeColor
-        canvas.drawText(s, b.exactCenterX(), base, time)
+        if (!SinHora.activo) canvas.drawText(s, b.exactCenterX(), base, time)
         val temp = if (weather) prefs.getString("weather_temp", null) else null
         if (temp != null) {
             time.textSize = h * 0.42f

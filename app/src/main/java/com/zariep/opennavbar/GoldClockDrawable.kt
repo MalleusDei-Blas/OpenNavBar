@@ -108,7 +108,7 @@ class GoldClockDrawable(context: Context) : Drawable() {
                 canvas.drawLine(cx + near, cy, cx + far, cy, line)
             }
         }
-        canvas.drawText(s, cx, cy - (time.ascent() + time.descent()) / 2f, time)
+        if (!SinHora.activo) canvas.drawText(s, cx, cy - (time.ascent() + time.descent()) / 2f, time)
         line.alpha = 255
         line.style = Paint.Style.STROKE
         line.strokeWidth = 1.5f * dp

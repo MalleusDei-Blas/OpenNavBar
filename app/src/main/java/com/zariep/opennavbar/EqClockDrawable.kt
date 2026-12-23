@@ -58,7 +58,7 @@ class EqClockDrawable(context: Context) : Drawable() {
             bar.color = colors[n * 2 - 1 - i]
             canvas.drawRect(right - slot * 0.65f, bottom - bh, right, bottom, bar)
         }
-        canvas.drawText(s, b.exactCenterX(), b.exactCenterY() - (time.ascent() + time.descent()) / 2f, time)
+        if (!SinHora.activo) canvas.drawText(s, b.exactCenterX(), b.exactCenterY() - (time.ascent() + time.descent()) / 2f, time)
         val m = 2f * dp
         canvas.drawRoundRect(b.left + m, b.top + m, b.right - m, b.bottom - m, 10f * dp, 10f * dp, border)
         if (!armed && callback != null) {

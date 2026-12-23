@@ -109,4 +109,5 @@
 
 	</PreferenceCategory>
 
+<PreferenceCategory app:title="Barra de arriba"><SwitchPreferenceCompat app:key="top_bar_enabled" app:title="Mostrar barra de arriba" app:defaultValue="false" /><ListPreference app:key="top_bar_icon_color" app:title="Color de los íconos" app:entries="@array/top_color_names" app:entryValues="@array/top_color_values" app:defaultValue="#FFFFFF" app:useSimpleSummaryProvider="true" /></PreferenceCategory>
 </PreferenceScreen>

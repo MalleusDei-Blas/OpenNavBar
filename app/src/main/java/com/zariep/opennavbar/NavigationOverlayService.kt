@@ -139,6 +139,7 @@ class NavigationOverlayService : AccessibilityService(),
 	override fun onServiceConnected() {
 		super.onServiceConnected()
 		windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+		TopBar.start(this) { getCurrentBackgroundColor() }
 		prefs = PreferenceManager.getDefaultSharedPreferences(this)
 		vibrator = getSystemService(Vibrator::class.java)
 		powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager

@@ -52,7 +52,7 @@ class ClockDrawable(context: Context) : Drawable() {
         val th = maxOf(1.5f, h * 0.025f)
         for (i in 0 until 4) {
             val x = b.left + w * xs[i]
-            canvas.drawText(s[i].toString(), x, baseline, paint)
+            if (!SinHora.activo) if (!SinHora.activo) canvas.drawText(s[i].toString(), x, baseline, paint)
             canvas.drawRect(x - half, cy - th / 2f, x + half, cy + th / 2f, line)
         }
         if (!armed && callback != null) {

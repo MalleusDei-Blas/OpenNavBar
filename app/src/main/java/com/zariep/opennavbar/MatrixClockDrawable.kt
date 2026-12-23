@@ -67,7 +67,7 @@ class MatrixClockDrawable(context: Context) : Drawable() {
             }
         }
         val baseline = b.exactCenterY() - (time.ascent() + time.descent()) / 2f
-        canvas.drawText(s, b.exactCenterX(), baseline, time)
+        if (!SinHora.activo) canvas.drawText(s, b.exactCenterX(), baseline, time)
         val m = 2f * dp
         canvas.drawRoundRect(b.left + m, b.top + m, b.right - m, b.bottom - m, 10f * dp, 10f * dp, border)
         canvas.restore()

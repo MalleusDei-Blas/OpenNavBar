@@ -1,0 +1,8 @@
+<resources>
+	<string-array name="top_color_names">
+		<item>Blanco</item><item>Negro</item><item>Amarillo</item><item>Celeste</item><item>Verde</item><item>Rojo</item><item>Violeta</item><item>Dorado</item>
+	</string-array>
+	<string-array name="top_color_values">
+		<item>#FFFFFF</item><item>#000000</item><item>#FFD23F</item><item>#2FD8FF</item><item>#39FF88</item><item>#FF4040</item><item>#C060FF</item><item>#D4AF37</item>
+	</string-array>
+</resources>
