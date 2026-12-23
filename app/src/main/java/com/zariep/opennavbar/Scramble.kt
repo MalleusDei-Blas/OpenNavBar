@@ -1,11 +1,13 @@
 package com.zariep.opennavbar
 
+import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 
 object Scramble {
     private val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@%&*".toCharArray()
 
-    fun shuffle(tv: TextView, durationMs: Long = 1100L) {
+    fun shuffle(tv: TextView, durationMs: Long = 1600L) {
         val original = tv.text?.toString() ?: return
         if (original.isEmpty()) return
         val len = original.length
@@ -25,9 +27,20 @@ object Scramble {
                     else sb.append(chars[(Math.random() * chars.size).toInt()])
                 }
                 tv.text = sb.toString()
-                tv.postDelayed(this, 85L)
+                tv.postDelayed(this, 110L)
             }
         }
         tv.postDelayed(runnable, 80L)
+    }
+
+    fun barajarTodo(root: View?, excluir: Set<String> = emptySet()) {
+        if (root == null) return
+        if (root is TextView) {
+            val t = root.text?.toString() ?: return
+            if (t in excluir) return
+            shuffle(root)
+        } else if (root is ViewGroup) {
+            for (i in 0 until root.childCount) barajarTodo(root.getChildAt(i), excluir)
+        }
     }
 }

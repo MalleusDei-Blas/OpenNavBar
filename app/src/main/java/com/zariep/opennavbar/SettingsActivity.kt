@@ -63,6 +63,11 @@ class SettingsActivity : AppCompatActivity() {
 		viewPager.setCurrentItem(intent.getIntExtra("tab", 0), false)
 	}
 
+	override fun onResume() {
+		super.onResume()
+		window.decorView.post { Scramble.barajarTodo(window.decorView) }
+	}
+
 	override fun onBackPressed() {
 		Sonidos.retroceder(this)
 		super.onBackPressed()

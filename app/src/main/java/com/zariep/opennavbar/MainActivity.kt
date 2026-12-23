@@ -144,7 +144,6 @@ class MainActivity : AppCompatActivity() {
 	private var prefs: SharedPreferences? = null
 	private lateinit var barSwitch: ComicSwitch
 	private lateinit var soundSwitch: ComicSwitch
-	private var scrambleDone = false
 
 	private fun barActive(): Boolean = prefs?.getBoolean("barra_activa", true) ?: true
 	private fun soundsActive(): Boolean = prefs?.getBoolean("sonidos", true) ?: true
@@ -161,7 +160,6 @@ class MainActivity : AppCompatActivity() {
 		textSize = size
 		setTextColor(color)
 		typeface = Typeface.create(if (title) "sans-serif-condensed" else "sans-serif", Typeface.BOLD)
-		if (scramble && !scrambleDone) Scramble.shuffle(this)
 	}
 
 	private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -221,7 +219,7 @@ class MainActivity : AppCompatActivity() {
 		refreshToggles()
 		buildChips()
 		buildCards()
-		scrambleDone = true
+		Scramble.barajarTodo(window.decorView, setOf("ORBIT ", "BAR"))
 	}
 
 	override fun onBackPressed() {

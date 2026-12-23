@@ -262,4 +262,9 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
         notifyChange(false)
         render()
     }
+    override fun onResume() {
+        super.onResume()
+        Scramble.barajarTodo(window.decorView)
+    }
+
 }
