@@ -30,7 +30,7 @@ class SettingsActivity : AppCompatActivity() {
 			override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, s: Bundle?) {
 				if (f is PreferenceFragmentCompat) {
 					f.setDivider(null)
-					if (f is AppearanceSettingsFragment) f.listView.addItemDecoration(SpaceCards()) else f.listView.addItemDecoration(ComicCards())
+					f.listView.addItemDecoration(SpaceCards(when (f) { is LayoutSettingsFragment -> 4; is ActionSettingsFragment -> 5; else -> 2 }))
 				}
 			}
 		}, false)
