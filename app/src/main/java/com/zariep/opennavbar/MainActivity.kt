@@ -214,7 +214,6 @@ class MainActivity : AppCompatActivity() {
 		root.addView(rule(), LinearLayout.LayoutParams(-1, dp(3)))
 		root.addView(ScrollView(this).apply { addView(list) })
 		setContentView(root)
-		scrambleDone = true
 	}
 
 	override fun onResume() {
@@ -222,6 +221,7 @@ class MainActivity : AppCompatActivity() {
 		refreshToggles()
 		buildChips()
 		buildCards()
+		scrambleDone = true
 	}
 
 	override fun onBackPressed() {

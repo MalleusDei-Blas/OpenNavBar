@@ -9,6 +9,7 @@ import android.os.Build
 import android.view.LayoutInflater
 import android.view.WindowManager
 import android.widget.SeekBar
+import android.widget.TextView
 import com.zariep.opennavbar.databinding.DialogColorPickerBinding
 import kotlin.math.roundToInt
 
@@ -37,6 +38,7 @@ class ColorPickerDialog(
 		setupBrightness()
 		setupAlpha()
 		updatePreview()
+		negritaTextos()
 
 		setButton(BUTTON_POSITIVE, context.getString(R.string.dialog_ok)) { _, _ ->
 			onColorSelected(currentColor)
@@ -125,5 +127,26 @@ class ColorPickerDialog(
 	private fun updatePreview() {
 		binding.colorPreview.setBackgroundColor(currentColor)
 		binding.colorHexValue.text = String.format("#%08X", currentColor)
+	}
+
+	private fun negritaTextos() {
+		val root = binding.root
+		fun apply(v: android.view.View?) {
+			if (v is TextView) {
+				v.setTextColor(Color.BLACK)
+				v.setTypeface(v.typeface, android.graphics.Typeface.BOLD)
+			} else if (v is android.view.ViewGroup) {
+				for (i in 0 until v.childCount) apply(v.getChildAt(i))
+			}
+		}
+		apply(root)
+	}
+
+	override fun show() {
+		super.show()
+		val pos = getButton(BUTTON_POSITIVE)
+		val neg = getButton(BUTTON_NEGATIVE)
+		pos?.setTextColor(Color.BLACK); pos?.setTypeface(pos?.typeface, android.graphics.Typeface.BOLD)
+		neg?.setTextColor(Color.BLACK); neg?.setTypeface(neg?.typeface, android.graphics.Typeface.BOLD)
 	}
 }

@@ -9,9 +9,9 @@ object Scramble {
         val original = tv.text?.toString() ?: return
         if (original.isEmpty()) return
         val len = original.length
-        val start = System.currentTimeMillis()
-        val end = start + durationMs
         val runnable = object : Runnable {
+            private val start = System.currentTimeMillis()
+            private val end = start + durationMs
             override fun run() {
                 val now = System.currentTimeMillis()
                 if (now >= end) { tv.text = original; return }
@@ -28,6 +28,6 @@ object Scramble {
                 tv.postDelayed(this, 50L)
             }
         }
-        tv.post(runnable)
+        tv.postDelayed(runnable, 80L)
     }
 }
