@@ -2,10 +2,13 @@ package com.zariep.opennavbar
 
 import android.content.*
 import android.content.res.Configuration
+import android.database.ContentObserver
 import android.graphics.*
+import android.hardware.camera2.CameraManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.*
+import android.provider.Settings
 import android.view.*
 import androidx.preference.PreferenceManager
 
@@ -61,7 +64,6 @@ object TopBar {
 				if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
 				(c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, lp)
 				view = v
-				android.widget.Toast.makeText(c, "Barra de arriba creada: $alto px", 1).show()
 			}
 			val v = view ?: return
 			AnimatedBackground.applyTo(c, prefs, v, color() or 0xFF000000.toInt())
@@ -76,7 +78,22 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 	private val p = Paint(Paint.ANTI_ALIAS_FLAG)
 	private var nivel = 0
 	private var wifi = false
-	private var visibles = true
+	private var linterna = false
+	private var bluetooth = false
+	private val principal = Handler(Looper.getMainLooper())
+	private val camara = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+	private val avisoLinterna = object : CameraManager.TorchCallback() {
+		override fun onTorchModeChanged(id: String, enabled: Boolean) {
+			linterna = enabled
+			invalidate()
+		}
+	}
+	private val avisoBluetooth = object : ContentObserver(principal) {
+		override fun onChange(selfChange: Boolean) {
+			leer()
+			invalidate()
+		}
+	}
 	private val tick = object : Runnable {
 		override fun run() {
 			leer()
@@ -93,7 +110,7 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 	}
 
 	private fun ver() {
-		alpha = if (!visibles || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 0f else 1f
+		alpha = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 0f else 1f
 	}
 
 	override fun onConfigurationChanged(c: Configuration) {
@@ -104,11 +121,19 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 	override fun onAttachedToWindow() {
 		super.onAttachedToWindow()
 		ver()
+		try {
+			camara.registerTorchCallback(avisoLinterna, principal)
+			context.contentResolver.registerContentObserver(Settings.Global.getUriFor("bluetooth_on"), false, avisoBluetooth)
+		} catch (e: Exception) {}
 		post(tick)
 	}
 
 	override fun onDetachedFromWindow() {
 		removeCallbacks(tick)
+		try {
+			camara.unregisterTorchCallback(avisoLinterna)
+			context.contentResolver.unregisterContentObserver(avisoBluetooth)
+		} catch (e: Exception) {}
 		super.onDetachedFromWindow()
 	}
 
@@ -118,6 +143,7 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 			if (b != null) nivel = b.getIntExtra("level", 0) * 100 / maxOf(1, b.getIntExtra("scale", 100))
 			val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 			wifi = cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+			bluetooth = Settings.Global.getInt(context.contentResolver, "bluetooth_on", 0) != 0
 		} catch (e: Exception) {}
 	}
 
@@ -129,37 +155,94 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 		val c = try { Color.parseColor(prefs.getString("top_bar_icon_color", "#FFFFFF")) } catch (e: Exception) { Color.WHITE }
 		p.color = c
 		p.setShadowLayer(3 * d, 0f, 0f, Color.BLACK)
-		p.style = Paint.Style.STROKE
 		p.strokeWidth = 2 * d
-		if (!wifi) p.alpha = 70
-		for (r in floatArrayOf(3f, 6.5f, 10f)) {
-			canvas.drawArc(24 * d - r * d, m + 5 * d - r * d, 24 * d + r * d, m + 5 * d + r * d, 225f, 90f, false, p)
+		var x = 14 * d
+
+		if (prefs.getBoolean("top_bar_wifi", true)) {
+			p.style = Paint.Style.STROKE
+			if (!wifi) p.alpha = 70
+			val cx = x + 10 * d
+			for (r in floatArrayOf(3f, 6.5f, 10f)) {
+				canvas.drawArc(cx - r * d, m + 5 * d - r * d, cx + r * d, m + 5 * d + r * d, 225f, 90f, false, p)
+			}
+			p.color = c
+			x += 28 * d
 		}
-		p.color = c
-		canvas.drawRect(42 * d, m - 5 * d, 62 * d, m + 5 * d, p)
-		p.style = Paint.Style.FILL
-		canvas.drawRect(63 * d, m - 2 * d, 65 * d, m + 2 * d, p)
-		canvas.drawRect(44 * d, m - 3 * d, 44 * d + 16 * d * nivel / 100f, m + 3 * d, p)
-		p.textSize = 13 * d
-		p.isFakeBoldText = true
-		canvas.drawText("$nivel%", 70 * d, m + 4.5f * d, p)
+		if (prefs.getBoolean("top_bar_battery", true)) {
+			p.style = Paint.Style.STROKE
+			canvas.drawRect(x, m - 5 * d, x + 20 * d, m + 5 * d, p)
+			p.style = Paint.Style.FILL
+			canvas.drawRect(x + 21 * d, m - 2 * d, x + 23 * d, m + 2 * d, p)
+			canvas.drawRect(x + 2 * d, m - 3 * d, x + 2 * d + 16 * d * nivel / 100f, m + 3 * d, p)
+			x += 28 * d
+			if (prefs.getBoolean("top_bar_percent", true)) {
+				p.textSize = 13 * d
+				p.isFakeBoldText = true
+				canvas.drawText("$nivel%", x, m + 4.5f * d, p)
+				x += p.measureText("$nivel%") + 10 * d
+			}
+		}
+		if (bluetooth && prefs.getBoolean("top_bar_bluetooth", true)) {
+			p.style = Paint.Style.STROKE
+			val r = Path()
+			r.moveTo(x, m - 3.5f * d)
+			r.lineTo(x + 8 * d, m + 3.5f * d)
+			r.lineTo(x + 4 * d, m + 7 * d)
+			r.lineTo(x + 4 * d, m - 7 * d)
+			r.lineTo(x + 8 * d, m - 3.5f * d)
+			r.lineTo(x, m + 3.5f * d)
+			canvas.drawPath(r, p)
+			x += 18 * d
+		}
+		if (linterna && prefs.getBoolean("top_bar_torch", true)) {
+			p.style = Paint.Style.FILL
+			val t = Path()
+			t.moveTo(x, m - 7 * d)
+			t.lineTo(x + 12 * d, m - 7 * d)
+			t.lineTo(x + 9 * d, m - 2 * d)
+			t.lineTo(x + 9 * d, m + 7 * d)
+			t.lineTo(x + 3 * d, m + 7 * d)
+			t.lineTo(x + 3 * d, m - 2 * d)
+			t.close()
+			canvas.drawPath(t, p)
+		}
 		p.clearShadowLayer()
 	}
 }
 
 fun android.app.Activity.topBarDialog() {
+	val act = this
 	val p = PreferenceManager.getDefaultSharedPreferences(this)
-	val on = p.getBoolean("top_bar_enabled", false)
-	val opciones = arrayOf(if (on) "Apagar" else "Encender", "Color de los íconos")
-	android.app.AlertDialog.Builder(this).setTitle("Barra de arriba").setItems(opciones) { _, i ->
-		if (i == 0) {
-			p.edit().putBoolean("top_bar_enabled", !on).apply()
-		} else {
-			val nombres = resources.getStringArray(R.array.top_color_names)
-			val colores = resources.getStringArray(R.array.top_color_values)
-			android.app.AlertDialog.Builder(this).setTitle("Color de los íconos").setItems(nombres) { _, k ->
-				p.edit().putString("top_bar_icon_color", colores[k]).apply()
+	val margen = (20 * resources.displayMetrics.density).toInt()
+	val caja = android.widget.LinearLayout(this).apply {
+		orientation = android.widget.LinearLayout.VERTICAL
+		setPadding(margen, margen / 2, margen, 0)
+	}
+	fun interruptor(nombre: String, clave: String, inicial: Boolean) {
+		caja.addView(android.widget.Switch(act).apply {
+			text = nombre
+			textSize = 16f
+			setPadding(0, margen / 2, 0, margen / 2)
+			isChecked = p.getBoolean(clave, inicial)
+			setOnCheckedChangeListener { _, v -> p.edit().putBoolean(clave, v).apply() }
+		})
+	}
+	interruptor("Barra de arriba", "top_bar_enabled", false)
+	interruptor("Wifi", "top_bar_wifi", true)
+	interruptor("Batería", "top_bar_battery", true)
+	interruptor("Porcentaje de batería", "top_bar_percent", true)
+	interruptor("Ícono de Bluetooth", "top_bar_bluetooth", true)
+	interruptor("Ícono de linterna", "top_bar_torch", true)
+	caja.addView(android.widget.Button(this).apply {
+		text = "Color de los íconos"
+		setOnClickListener {
+			val actual = try { Color.parseColor(p.getString("top_bar_icon_color", "#FFFFFF")) } catch (e: Exception) { Color.WHITE }
+			ColorPickerDialog(act, actual) { nuevo ->
+				p.edit().putString("top_bar_icon_color", String.format("#%08X", nuevo)).apply()
 			}.show()
 		}
-	}.show()
+	})
+	android.app.AlertDialog.Builder(this).setTitle("Barra de arriba")
+		.setView(android.widget.ScrollView(this).apply { addView(caja) })
+		.setPositiveButton("Listo", null).show()
 }
