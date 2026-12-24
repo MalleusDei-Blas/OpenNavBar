@@ -28,7 +28,7 @@ object TopBar {
 	}
 
 	fun cortina(s: android.accessibilityservice.AccessibilityService) {
-		if (view == null) return
+		
 		val revisar = Runnable {
 			val alto = s.resources.displayMetrics.heightPixels
 			val abierta = s.windows.any { w ->
@@ -37,6 +37,7 @@ object TopBar {
 				w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM && r.height() > alto / 2
 			}
 			view?.visibility = if (abierta) View.INVISIBLE else View.VISIBLE
+			Pecera.ocultar(abierta)
 		}
 		revisar.run()
 		handler.postDelayed(revisar, 400)
@@ -46,6 +47,7 @@ object TopBar {
 		quitar()
 		ctx = c
 		color = fondo
+		Pecera.start(c)
 		PreferenceManager.getDefaultSharedPreferences(c).registerOnSharedPreferenceChangeListener(listener)
 		handler.postDelayed(tarea, 1000)
 	}
@@ -298,6 +300,9 @@ fun android.app.Activity.topBarDialog() {
 	})
 	interruptor("Carga líquida arriba", "liquid_top", false)
 	interruptor("Carga líquida abajo", "liquid_bottom", false)
+	interruptor("Pecera arriba", "pecera_top", false)
+	interruptor("Pecera abajo", "pecera_bottom", false)
+	deslizador("Altura de saltos y burbujas", "pecera_altura", 10, 200, 60)
 	interruptor("Wifi", "top_bar_wifi", true)
 	interruptor("Batería", "top_bar_battery", true)
 	interruptor("Porcentaje de batería", "top_bar_percent", true)
