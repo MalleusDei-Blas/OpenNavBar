@@ -296,6 +296,8 @@ fun android.app.Activity.topBarDialog() {
 				}.show()
 		}
 	})
+	interruptor("Carga líquida arriba", "liquid_top", false)
+	interruptor("Carga líquida abajo", "liquid_bottom", false)
 	interruptor("Wifi", "top_bar_wifi", true)
 	interruptor("Batería", "top_bar_battery", true)
 	interruptor("Porcentaje de batería", "top_bar_percent", true)

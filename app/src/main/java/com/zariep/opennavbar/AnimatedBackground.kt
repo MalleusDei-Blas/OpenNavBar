@@ -69,6 +69,7 @@ object AnimatedBackground {
         val gauges = propio == null && prefs.getBoolean("gauges_enabled", false)
         if (gauges) layers.add(GaugeDrawable(context, prefs))
         if (clock && !gauges) layers.add(when (propio ?: prefs.getString("clock_style", "retro")) { "matrix" -> MatrixClockDrawable(context); "gold" -> GoldClockDrawable(context); "eq" -> EqClockDrawable(context); "sky" -> SkyClockDrawable(context); else -> ClockDrawable(context) })
+        layers.add(LiquidoDrawable(context, if (view is ViewGroup) "liquid_bottom" else "liquid_top"))
         view.background = if (layers.size > 1) LayerDrawable(layers.toTypedArray()) else base
         startAnimation(animated)
         if (view is ViewGroup) {
