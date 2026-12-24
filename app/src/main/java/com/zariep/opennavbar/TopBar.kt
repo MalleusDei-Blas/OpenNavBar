@@ -236,12 +236,12 @@ fun android.app.Activity.topBarDialog() {
 	val titulo = android.widget.TextView(act).apply { textSize = 16f; text = "Tamaño: " + p.getInt("top_bar_size", 100) + "%" }
 	caja.addView(titulo)
 	caja.addView(android.widget.SeekBar(act).apply {
-		max = 120
-		progress = p.getInt("top_bar_size", 100) - 80
+		max = 140
+		progress = p.getInt("top_bar_size", 100) - 60
 		setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
 			override fun onProgressChanged(b: android.widget.SeekBar, n: Int, u: Boolean) {
-				titulo.text = "Tamaño: " + (n + 80) + "%"
-				p.edit().putInt("top_bar_size", n + 80).apply()
+				titulo.text = "Tamaño: " + (n + 60) + "%"
+				p.edit().putInt("top_bar_size", n + 60).apply()
 			}
 			override fun onStartTrackingTouch(b: android.widget.SeekBar) {}
 			override fun onStopTrackingTouch(b: android.widget.SeekBar) {}
