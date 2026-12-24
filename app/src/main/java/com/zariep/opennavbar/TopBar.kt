@@ -66,6 +66,11 @@ object TopBar {
 				view = v
 			}
 			val v = view ?: return
+			val rid = c.resources.getIdentifier("status_bar_height", "dimen", "android")
+			val base = if (rid > 0) c.resources.getDimensionPixelSize(rid) else (28 * c.resources.displayMetrics.density).toInt()
+			val medidas = v.layoutParams as WindowManager.LayoutParams
+			medidas.height = base * prefs.getInt("top_bar_size", 100) / 100
+			(c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(v, medidas)
 			AnimatedBackground.applyTo(c, prefs, v, color() or 0xFF000000.toInt())
 			v.invalidate()
 		} catch (e: Exception) {
@@ -150,7 +155,7 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 	override fun draw(canvas: Canvas) {
 		SinHora.activo = true
 		val capa = if (prefs.getBoolean("top_bar_transparent", false)) canvas.saveLayerAlpha(null, 110) else -1; try { super.draw(canvas) } finally { SinHora.activo = false }; if (capa >= 0) canvas.restoreToCount(capa)
-		val d = resources.displayMetrics.density
+		val d = resources.displayMetrics.density * prefs.getInt("top_bar_size", 100) / 100f
 		val m = height / 2f
 		val c = try { Color.parseColor(prefs.getString("top_bar_icon_color", "#FFFFFF")) } catch (e: Exception) { Color.WHITE }
 		p.color = c
@@ -228,6 +233,20 @@ fun android.app.Activity.topBarDialog() {
 		})
 	}
 	interruptor("Barra de arriba", "top_bar_enabled", false)
+	val titulo = android.widget.TextView(act).apply { textSize = 16f; text = "Tamaño: " + p.getInt("top_bar_size", 100) + "%" }
+	caja.addView(titulo)
+	caja.addView(android.widget.SeekBar(act).apply {
+		max = 120
+		progress = p.getInt("top_bar_size", 100) - 80
+		setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+			override fun onProgressChanged(b: android.widget.SeekBar, n: Int, u: Boolean) {
+				titulo.text = "Tamaño: " + (n + 80) + "%"
+				p.edit().putInt("top_bar_size", n + 80).apply()
+			}
+			override fun onStartTrackingTouch(b: android.widget.SeekBar) {}
+			override fun onStopTrackingTouch(b: android.widget.SeekBar) {}
+		})
+	})
 	interruptor("Wifi", "top_bar_wifi", true)
 	interruptor("Batería", "top_bar_battery", true)
 	interruptor("Porcentaje de batería", "top_bar_percent", true)
