@@ -149,7 +149,7 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 
 	override fun draw(canvas: Canvas) {
 		SinHora.activo = true
-		try { super.draw(canvas) } finally { SinHora.activo = false }
+		val capa = if (prefs.getBoolean("top_bar_transparent", false)) canvas.saveLayerAlpha(null, 110) else -1; try { super.draw(canvas) } finally { SinHora.activo = false }; if (capa >= 0) canvas.restoreToCount(capa)
 		val d = resources.displayMetrics.density
 		val m = height / 2f
 		val c = try { Color.parseColor(prefs.getString("top_bar_icon_color", "#FFFFFF")) } catch (e: Exception) { Color.WHITE }
@@ -206,7 +206,7 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 			t.close()
 			canvas.drawPath(t, p)
 		}
-		p.clearShadowLayer()
+		if (prefs.getBoolean("top_bar_clock", false)) { p.style = Paint.Style.FILL; p.color = c; p.textSize = 13 * d; p.isFakeBoldText = true; p.textAlign = Paint.Align.RIGHT; canvas.drawText(android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date()), width - 14 * d, m + 4.5f * d, p); p.textAlign = Paint.Align.LEFT }; p.clearShadowLayer()
 	}
 }
 
@@ -233,7 +233,7 @@ fun android.app.Activity.topBarDialog() {
 	interruptor("Porcentaje de batería", "top_bar_percent", true)
 	interruptor("Ícono de Bluetooth", "top_bar_bluetooth", true)
 	interruptor("Ícono de linterna", "top_bar_torch", true)
-	caja.addView(android.widget.Button(this).apply {
+	interruptor("Barra transparente", "top_bar_transparent", false); interruptor("Reloj", "top_bar_clock", false); caja.addView(android.widget.Button(this).apply {
 		text = "Color de los íconos"
 		setOnClickListener {
 			val actual = try { Color.parseColor(p.getString("top_bar_icon_color", "#FFFFFF")) } catch (e: Exception) { Color.WHITE }
