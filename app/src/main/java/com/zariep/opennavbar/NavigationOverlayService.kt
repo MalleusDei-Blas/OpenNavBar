@@ -208,6 +208,7 @@ class NavigationOverlayService : AccessibilityService(),
 
 	override fun onAccessibilityEvent(event: AccessibilityEvent?) {
 		val eventType = event?.eventType ?: return
+		TopBar.cortina(this)
 
 		if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
 			recordForegroundPackage(event.packageName?.toString())

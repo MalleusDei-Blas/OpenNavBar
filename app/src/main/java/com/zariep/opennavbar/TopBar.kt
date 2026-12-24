@@ -27,6 +27,21 @@ object TopBar {
 		handler.postDelayed(tarea, 300)
 	}
 
+	fun cortina(s: android.accessibilityservice.AccessibilityService) {
+		if (view == null) return
+		val revisar = Runnable {
+			val alto = s.resources.displayMetrics.heightPixels
+			val abierta = s.windows.any { w ->
+				val r = Rect()
+				w.getBoundsInScreen(r)
+				w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM && r.height() > alto / 2
+			}
+			view?.visibility = if (abierta) View.INVISIBLE else View.VISIBLE
+		}
+		revisar.run()
+		handler.postDelayed(revisar, 400)
+	}
+
 	fun start(c: Context, fondo: () -> Int) {
 		quitar()
 		ctx = c
