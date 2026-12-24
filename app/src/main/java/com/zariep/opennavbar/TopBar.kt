@@ -276,6 +276,15 @@ fun android.app.Activity.topBarDialog() {
 			}.show()
 		}
 	})
+	caja.addView(android.widget.Button(this).apply {
+		text = "Color del rayo (cargador)"
+		setOnClickListener {
+			val actual = try { Color.parseColor(p.getString("rayo_color", "#3FD0FF")) } catch (e: Exception) { Color.CYAN }
+			ColorPickerDialog(act, actual) { nuevo ->
+				p.edit().putString("rayo_color", String.format("#%08X", nuevo)).apply()
+			}.show()
+		}
+	})
 	android.app.AlertDialog.Builder(this).setTitle("Barra de arriba")
 		.setView(android.widget.ScrollView(this).apply { addView(caja) })
 		.setPositiveButton("Listo", null).show()

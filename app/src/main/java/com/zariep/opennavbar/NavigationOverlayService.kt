@@ -140,6 +140,7 @@ class NavigationOverlayService : AccessibilityService(),
 		super.onServiceConnected()
 		windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
 		TopBar.start(this) { getCurrentBackgroundColor() }
+		Rayo.start(this)
 		prefs = PreferenceManager.getDefaultSharedPreferences(this)
 		vibrator = getSystemService(Vibrator::class.java)
 		powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
