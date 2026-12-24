@@ -15,7 +15,7 @@ import kotlin.math.sin
 class GoldClockDrawable(context: Context) : Drawable() {
     companion object {
         private var cache: Pair<Bitmap, Bitmap>? = null
-        private fun load(c: Context): Pair<Bitmap, Bitmap> {
+        fun load(c: Context): Pair<Bitmap, Bitmap> {
             cache?.let { return it }
             val full = c.resources.openRawResource(R.raw.gold_src).use { BitmapFactory.decodeStream(it) }
             val k = full.width / 1672f

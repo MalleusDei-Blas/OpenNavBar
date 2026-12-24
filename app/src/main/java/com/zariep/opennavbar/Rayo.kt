@@ -48,7 +48,7 @@ object Rayo {
 
 	private fun mostrar(c: Context, prefs: SharedPreferences, lado: Int, alto: Int) {
 		try {
-			val color = try { Color.parseColor(prefs.getString("rayo_color", "#3FD0FF")) } catch (e: Exception) { Color.CYAN }
+			val color = try { Color.parseColor(prefs.getString("rayo_tinte", "#FFC34D")) } catch (e: Exception) { Color.CYAN }
 			val v = VistaRayo(c, color)
 			val lp = WindowManager.LayoutParams(
 				WindowManager.LayoutParams.MATCH_PARENT, alto,
@@ -68,81 +68,71 @@ object Rayo {
 
 private class VistaRayo(c: Context, private val color: Int) : View(c) {
 	private val inicio = SystemClock.uptimeMillis()
-	private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+	private val arte = GoldClockDrawable.load(c.applicationContext)
+	private val pic = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+	private val luz = Paint(Paint.ANTI_ALIAS_FLAG)
+	private val verts = FloatArray(21 * 5 * 2)
 
-	private fun alfa(a: Float) = (a * 255).toInt().coerceIn(0, 255)
-
-	private fun rayo(cv: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, amplitud: Float, a: Float, azar: Random) {
-		var pts = listOf(PointF(x1, y1), PointF(x2, y2))
-		var amp = amplitud
-		repeat(4) {
-			val n = ArrayList<PointF>()
-			for (i in 0 until pts.size - 1) {
-				val u = pts[i]
-				val w = pts[i + 1]
-				val dx = w.x - u.x
-				val dy = w.y - u.y
-				val l = max(1f, hypot(dx, dy))
-				val o = (azar.nextFloat() * 2f - 1f) * amp
-				n.add(u)
-				n.add(PointF((u.x + w.x) / 2f - dy / l * o, (u.y + w.y) / 2f + dx / l * o))
+	init {
+		val tinte = PreferenceManager.getDefaultSharedPreferences(c).contains("rayo_tinte")
+		val m = FloatArray(20)
+		if (tinte) {
+			val k = floatArrayOf(Color.red(color) / 255f * 1.6f, Color.green(color) / 255f * 1.6f, Color.blue(color) / 255f * 1.6f)
+			for (f in 0..2) {
+				m[f * 5] = 0.3f * k[f]
+				m[f * 5 + 1] = 0.59f * k[f]
+				m[f * 5 + 2] = 0.11f * k[f]
 			}
-			n.add(pts.last())
-			pts = n
-			amp *= 0.55f
+		} else {
+			m[0] = 1.2f
+			m[6] = 1.2f
+			m[12] = 1.2f
 		}
-		val camino = Path()
-		camino.moveTo(pts[0].x, pts[0].y)
-		for (q in pts) camino.lineTo(q.x, q.y)
-		val d = resources.displayMetrics.density
-		p.style = Paint.Style.STROKE
-		p.strokeCap = Paint.Cap.ROUND
-		p.color = color
-		p.alpha = alfa(a)
-		p.strokeWidth = 3f * d
-		p.setShadowLayer(10f * d, 0f, 0f, color)
-		cv.drawPath(camino, p)
-		p.clearShadowLayer()
-		p.color = Color.WHITE
-		p.alpha = alfa(a)
-		p.strokeWidth = 1f * d
-		cv.drawPath(camino, p)
+		m[15] = 0.6f
+		m[16] = 0.9f
+		m[17] = 0.2f
+		m[19] = -8f
+		pic.colorFilter = ColorMatrixColorFilter(m)
+	}
+
+	private fun lado(cv: Canvas, bmp: Bitmap, x0: Float, ancho: Float, fase: Float) {
+		val h = height.toFloat()
+		val pad = h * 0.15f
+		var n = 0
+		for (j in 0..4) for (i in 0..20) {
+			val a = i / 20f * 6.283f + fase
+			verts[n++] = x0 + ancho * i / 20f + if (i == 0 || i == 20) 0f else sin(a + j) * h * 0.05f
+			verts[n++] = -pad + (h + 2 * pad) * j / 4f + sin(a) * h * 0.11f
+		}
+		cv.drawBitmapMesh(bmp, 20, 4, verts, 0, null, 0, pic)
 	}
 
 	override fun onDraw(cv: Canvas) {
 		val t = (SystemClock.uptimeMillis() - inicio).toFloat()
-		if (t > 1800f) return
-		val d = resources.displayMetrics.density
+		if (t > 1900f) return
 		val cx = width / 2f
 		val cy = height / 2f
-		if (t < 1100f) {
-			val x = min(1f, t / 900f)
-			val avance = x * x * (3f - 2f * x)
-			val a = if (t < 900f) 1f else 1f - (t - 900f) / 200f
-			val azar = Random((t / 60f).toInt())
-			rayo(cv, 0f, cy, cx * avance, cy, height * 0.35f, a, azar)
-			rayo(cv, width.toFloat(), cy, width - cx * avance, cy, height * 0.35f, a, azar)
-		}
-		if (t >= 860f) {
-			val q = (t - 860f) / 940f
-			val a = 1f - q
-			val azar = Random((t / 55f).toInt() + 99)
-			for (i in 0 until 9) {
-				val ang = i * 6.283f / 9f + azar.nextFloat()
-				val largo = (10f + azar.nextFloat() * 30f) * d * (0.4f + q)
-				rayo(cv, cx, cy, cx + cos(ang) * largo, cy + sin(ang) * largo, 4f * d, a, azar)
-			}
-			p.style = Paint.Style.STROKE
-			p.color = color
-			p.alpha = alfa(a)
-			p.strokeWidth = 2f * d
-			cv.drawCircle(cx, cy, 60f * d * q, p)
-			p.style = Paint.Style.FILL
-			p.color = Color.WHITE
-			p.alpha = alfa(a)
-			p.setShadowLayer(16f * d, 0f, 0f, color)
-			cv.drawCircle(cx, cy, 7f * d * a, p)
-			p.clearShadowLayer()
+		val x = min(1f, t / 800f)
+		val avance = x * x * (3f - 2f * x)
+		pic.alpha = if (t < 1200f) 255 else (255 * (1900f - t) / 700f).toInt().coerceIn(0, 255)
+		val fase = t / 1000f * 9f
+
+		cv.save()
+		cv.clipRect(0f, 0f, cx * avance, height.toFloat())
+		lado(cv, arte.first, 0f, cx, fase)
+		cv.restore()
+		cv.save()
+		cv.clipRect(width - cx * avance, 0f, width.toFloat(), height.toFloat())
+		lado(cv, arte.second, cx, cx, -fase)
+		cv.restore()
+
+		if (t >= 780f) {
+			val q = min(1f, (t - 780f) / 900f)
+			val radio = height * (0.5f + 2.5f * q)
+			val centro = Color.argb((255 * (1f - q)).toInt(), 255, 250, 225)
+			val medio = Color.argb((170 * (1f - q)).toInt(), Color.red(color), Color.green(color), Color.blue(color))
+			luz.shader = RadialGradient(cx, cy, radio, intArrayOf(centro, medio, Color.TRANSPARENT), floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP)
+			cv.drawCircle(cx, cy, radio, luz)
 		}
 		postInvalidateOnAnimation()
 	}

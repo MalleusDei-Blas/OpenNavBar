@@ -279,9 +279,9 @@ fun android.app.Activity.topBarDialog() {
 	caja.addView(android.widget.Button(this).apply {
 		text = "Color del rayo (cargador)"
 		setOnClickListener {
-			val actual = try { Color.parseColor(p.getString("rayo_color", "#3FD0FF")) } catch (e: Exception) { Color.CYAN }
+			val actual = try { Color.parseColor(p.getString("rayo_tinte", "#FFC34D")) } catch (e: Exception) { Color.CYAN }
 			ColorPickerDialog(act, actual) { nuevo ->
-				p.edit().putString("rayo_color", String.format("#%08X", nuevo)).apply()
+				p.edit().putString("rayo_tinte", String.format("#%08X", nuevo)).apply()
 			}.show()
 		}
 	})
