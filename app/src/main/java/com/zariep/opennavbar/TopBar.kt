@@ -170,8 +170,9 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 	override fun draw(canvas: Canvas) {
 		SinHora.activo = true
 		val capa = if (prefs.getBoolean("top_bar_transparent", false)) canvas.saveLayerAlpha(null, 110) else -1; try { super.draw(canvas) } finally { SinHora.activo = false }; if (capa >= 0) canvas.restoreToCount(capa)
-		val d = resources.displayMetrics.density * prefs.getInt("top_bar_size", 100) / 100f
-		val m = height / 2f
+		val d = resources.displayMetrics.density * prefs.getInt("top_bar_size", 100) / 100f * prefs.getInt("top_bar_icon_size", 100) / 100f
+		val sep = prefs.getInt("top_bar_spacing", 0) * d
+		val m = height / 2f + prefs.getInt("top_bar_offset", 0) * resources.displayMetrics.density
 		val c = try { Color.parseColor(prefs.getString("top_bar_icon_color", "#FFFFFF")) } catch (e: Exception) { Color.WHITE }
 		p.color = c
 		p.setShadowLayer(3 * d, 0f, 0f, Color.BLACK)
@@ -186,7 +187,7 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 				canvas.drawArc(cx - r * d, m + 5 * d - r * d, cx + r * d, m + 5 * d + r * d, 225f, 90f, false, p)
 			}
 			p.color = c
-			x += 28 * d
+			x += 28 * d + sep
 		}
 		if (prefs.getBoolean("top_bar_battery", true)) {
 			p.style = Paint.Style.STROKE
@@ -194,12 +195,12 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 			p.style = Paint.Style.FILL
 			canvas.drawRect(x + 21 * d, m - 2 * d, x + 23 * d, m + 2 * d, p)
 			canvas.drawRect(x + 2 * d, m - 3 * d, x + 2 * d + 16 * d * nivel / 100f, m + 3 * d, p)
-			x += 28 * d
+			x += 28 * d + (if (prefs.getBoolean("top_bar_percent", true)) 0f else sep)
 			if (prefs.getBoolean("top_bar_percent", true)) {
 				p.textSize = 13 * d
 				p.isFakeBoldText = true
 				canvas.drawText("$nivel%", x, m + 4.5f * d, p)
-				x += p.measureText("$nivel%") + 10 * d
+				x += p.measureText("$nivel%") + 10 * d + sep
 			}
 		}
 		if (bluetooth && prefs.getBoolean("top_bar_bluetooth", true)) {
@@ -212,7 +213,7 @@ private class Barra(context: Context, private val prefs: SharedPreferences) : Vi
 			r.lineTo(x + 8 * d, m - 3.5f * d)
 			r.lineTo(x, m + 3.5f * d)
 			canvas.drawPath(r, p)
-			x += 18 * d
+			x += 18 * d + sep
 		}
 		if (linterna && prefs.getBoolean("top_bar_torch", true)) {
 			p.style = Paint.Style.FILL
@@ -262,6 +263,25 @@ fun android.app.Activity.topBarDialog() {
 			override fun onStopTrackingTouch(b: android.widget.SeekBar) {}
 		})
 	})
+	fun deslizador(nombre: String, clave: String, min: Int, tope: Int, inicial: Int) {
+		val texto = android.widget.TextView(act).apply { textSize = 16f; text = nombre + ": " + p.getInt(clave, inicial) }
+		caja.addView(texto)
+		caja.addView(android.widget.SeekBar(act).apply {
+			max = tope - min
+			progress = p.getInt(clave, inicial) - min
+			setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+				override fun onProgressChanged(b: android.widget.SeekBar, n: Int, u: Boolean) {
+					texto.text = nombre + ": " + (n + min)
+					p.edit().putInt(clave, n + min).apply()
+				}
+				override fun onStartTrackingTouch(b: android.widget.SeekBar) {}
+				override fun onStopTrackingTouch(b: android.widget.SeekBar) {}
+			})
+		})
+	}
+	deslizador("Tamaño de íconos", "top_bar_icon_size", 60, 180, 100)
+	deslizador("Separación de íconos", "top_bar_spacing", -6, 30, 0)
+	deslizador("Altura de íconos (menos sube, más baja)", "top_bar_offset", -10, 10, 0)
 	interruptor("Wifi", "top_bar_wifi", true)
 	interruptor("Batería", "top_bar_battery", true)
 	interruptor("Porcentaje de batería", "top_bar_percent", true)
