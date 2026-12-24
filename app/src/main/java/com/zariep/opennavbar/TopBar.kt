@@ -86,7 +86,7 @@ object TopBar {
 			val medidas = v.layoutParams as WindowManager.LayoutParams
 			medidas.height = base * prefs.getInt("top_bar_size", 100) / 100
 			(c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(v, medidas)
-			AnimatedBackground.applyTo(c, prefs, v, color() or 0xFF000000.toInt())
+			AnimatedBackground.applyTo(c, prefs, v, color() or 0xFF000000.toInt(), prefs.getString("top_bar_style", "igual").takeIf { it != "igual" })
 			v.invalidate()
 		} catch (e: Exception) {
 			android.widget.Toast.makeText(c, "Error barra: $e", 1).show()
@@ -282,6 +282,20 @@ fun android.app.Activity.topBarDialog() {
 	deslizador("Tamaño de íconos", "top_bar_icon_size", 60, 180, 100)
 	deslizador("Separación de íconos", "top_bar_spacing", -6, 30, 0)
 	deslizador("Altura de íconos (menos sube, más baja)", "top_bar_offset", -10, 10, 0)
+	caja.addView(android.widget.Button(act).apply {
+		val nombres = arrayOf("Igual que abajo", "Clásico", "Matrix", "Dorado", "Ecualizador", "Tiempo")
+		val claves = arrayOf("igual", "retro", "matrix", "gold", "eq", "sky")
+		fun actual() = maxOf(0, claves.indexOf(p.getString("top_bar_style", "igual")))
+		text = "Animación de arriba: " + nombres[actual()]
+		setOnClickListener {
+			android.app.AlertDialog.Builder(act).setTitle("Animación de arriba")
+				.setSingleChoiceItems(nombres, actual()) { d, i ->
+					p.edit().putString("top_bar_style", claves[i]).apply()
+					text = "Animación de arriba: " + nombres[i]
+					d.dismiss()
+				}.show()
+		}
+	})
 	interruptor("Wifi", "top_bar_wifi", true)
 	interruptor("Batería", "top_bar_battery", true)
 	interruptor("Porcentaje de batería", "top_bar_percent", true)

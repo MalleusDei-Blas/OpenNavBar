@@ -57,18 +57,18 @@ object AnimatedBackground {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && d is AnimatedImageDrawable) d.stop()
     }
 
-    fun applyTo(context: Context, prefs: SharedPreferences, view: View, fallbackColor: Int) {
+    fun applyTo(context: Context, prefs: SharedPreferences, view: View, fallbackColor: Int, propio: String? = null) {
         stopAny(view.background)
         val animated = if (prefs.getBoolean(KEY_ENABLED, false)) load(context) else null
         val base: Drawable = animated ?: ColorDrawable(fallbackColor)
-        val clock = prefs.getBoolean("clock_enabled", false)
+        val clock = propio != null || prefs.getBoolean("clock_enabled", false)
         val eq = prefs.getBoolean("equalizer_enabled", false)
         val layers = ArrayList<Drawable>()
         layers.add(base)
         if (eq) { val st = prefs.getString("equalizer_style", "bars") ?: "bars"; layers.add(if (st == "bars") EqualizerDrawable(context) else NeonEqualizerDrawable(context, st)) }
-        val gauges = prefs.getBoolean("gauges_enabled", false)
+        val gauges = propio == null && prefs.getBoolean("gauges_enabled", false)
         if (gauges) layers.add(GaugeDrawable(context, prefs))
-        if (clock && !gauges) layers.add(when (prefs.getString("clock_style", "retro")) { "matrix" -> MatrixClockDrawable(context); "gold" -> GoldClockDrawable(context); "eq" -> EqClockDrawable(context); "sky" -> SkyClockDrawable(context); else -> ClockDrawable(context) })
+        if (clock && !gauges) layers.add(when (propio ?: prefs.getString("clock_style", "retro")) { "matrix" -> MatrixClockDrawable(context); "gold" -> GoldClockDrawable(context); "eq" -> EqClockDrawable(context); "sky" -> SkyClockDrawable(context); else -> ClockDrawable(context) })
         view.background = if (layers.size > 1) LayerDrawable(layers.toTypedArray()) else base
         startAnimation(animated)
         if (view is ViewGroup) {
