@@ -44,15 +44,23 @@ object Fuegos {
 		}
 	}
 
+	private val golpes = java.util.concurrent.ConcurrentHashMap<String, List<Long>>()
+	private val principales = java.util.concurrent.ConcurrentHashMap<String, Long>()
+	private val potencia = ArrayList<LoudnessEnhancer>()
+	private val nombres = listOf("salida", "grande", "fondo", "silbidos", "cascada", "medianas", "chispas", "cinco", "petardos")
+
 	fun start(c: Context) {
 		parar()
 		ctx = c
 		val prefs = PreferenceManager.getDefaultSharedPreferences(c)
 		prefs.edit().putBoolean("fuegos_on", false).apply()
 		prefs.registerOnSharedPreferenceChangeListener(listener)
-		val chispa = c.resources.getIdentifier("fw_chispas", "raw", c.packageName)
-		val cascada = c.resources.getIdentifier("fw_cascada", "raw", c.packageName)
-		Thread { golpeChispas = golpe(c, chispa); golpe(c, cascada, golpesCascada) }.start()
+		Thread {
+			for (n in nombres) {
+				val id = c.resources.getIdentifier("fw_$n", "raw", c.packageName)
+				if (id != 0) analizar(c, id, n)
+			}
+		}.start()
 		principal.removeCallbacks(reloj)
 		principal.post(reloj)
 	}
@@ -81,29 +89,32 @@ object Fuegos {
 				PixelFormat.TRANSLUCENT)
 			(c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, lp)
 			vista = v
-			for (n in listOf("salida", "grande", "fondo", "silbidos", "cascada", "medianas", "chispas", "cinco", "petardos")) {
-				val id = c.resources.getIdentifier("fw_$n", "raw", c.packageName)
+			for (n in nombres + "cascada2") {
+				val id = c.resources.getIdentifier("fw_" + n.removeSuffix("2"), "raw", c.packageName)
 				if (id != 0) MediaPlayer.create(c, id)?.let { sonidos[n] = it }
 			}
-			val doble = c.resources.getIdentifier("fw_cascada", "raw", c.packageName)
-			MediaPlayer.create(c, doble)?.let { sonidos["cascada2"] = it }
-			sonidos["petardos"]?.apply { isLooping = true; setVolume(1f, 1f); start() }
 			subir("petardos", 1000)
+			subir("chispas", 1500)
 			subir("cascada", 2000)
 			subir("cascada2", 2000)
-			subir("chispas", 1500)
-			sonidos["fondo"]?.apply { isLooping = true; setVolume(0.35f, 0.35f); start() }
-			sonidos["silbidos"]?.apply { isLooping = true; setVolume(0.2f, 0.2f); start() }
-			ambiente()
+			volumen(1f)
+			for (n in listOf("fondo", "silbidos", "petardos")) bucle(n)
 			turno(0)
 		} catch (e: Exception) {
 			android.widget.Toast.makeText(c, "Error fuegos: $e", 1).show()
 		}
 	}
 
-	private var golpeChispas = 1500L
-	private val golpesCascada = java.util.concurrent.CopyOnWriteArrayList<Long>()
-	private val potencia = ArrayList<LoudnessEnhancer>()
+	private fun parar() {
+		show.removeCallbacksAndMessages(null)
+		for (e in potencia) e.release()
+		potencia.clear()
+		for (s in sonidos.values) s.release()
+		sonidos.clear()
+		val v = vista ?: return
+		try { (ctx?.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(v) } catch (e: Exception) {}
+		vista = null
+	}
 
 	private fun subir(n: String, ganancia: Int) {
 		val s = sonidos[n] ?: return
@@ -112,7 +123,87 @@ object Fuegos {
 		} catch (e: Exception) {}
 	}
 
-	private fun golpe(c: Context, id: Int, lista: MutableList<Long>? = null): Long {
+	private fun volumen(k: Float) {
+		sonidos["petardos"]?.setVolume(k, k)
+		sonidos["fondo"]?.setVolume(0.35f * k, 0.35f * k)
+		sonidos["silbidos"]?.setVolume(0.2f * k, 0.2f * k)
+	}
+
+	private fun sonar(n: String) {
+		sonidos[n]?.apply { seekTo(0); start() }
+	}
+
+	private fun dura(n: String) = (sonidos[n]?.duration?.toLong() ?: 5000L).coerceIn(1000L, 30000L)
+
+	private fun despues(ms: Long, f: () -> Unit) {
+		show.postDelayed({ f() }, ms)
+	}
+
+	private fun azar(tipo: Int) {
+		vista?.explotar(0.08f + Random.nextFloat() * 0.84f, 0.08f + Random.nextFloat() * 0.55f, tipo)
+	}
+
+	private fun bucle(n: String) {
+		sonar(n)
+		for (g in golpes[n].orEmpty()) despues(g) {
+			if (n == "petardos") { azar(2); azar(4) } else azar(4)
+		}
+		despues(dura(n)) { bucle(n) }
+	}
+
+	private fun cohete(x: Float, y: Float, explota: Long, tipo: Int) {
+		val sube = explota.coerceIn(50L, 900L)
+		despues(maxOf(0L, explota - sube)) { vista?.cohete(x, y, sube, tipo) }
+	}
+
+	private fun lista(n: String) = golpes[n]?.takeIf { it.isNotEmpty() } ?: listOf(900L)
+
+	private fun turno(n: Int) {
+		volumen(if (n % 5 == 1) 0.2f else 1f)
+		var largo = 10000L
+		when (n % 5) {
+			0 -> for (i in 0 until 2) despues(i * 5000L) {
+				val sube = dura("salida").coerceAtMost(3000L)
+				val golpe = principales["grande"] ?: 0L
+				sonar("salida")
+				vista?.cohete(0.5f, 0.3f, sube + golpe, 0)
+				despues(sube) { sonar("grande") }
+			}
+			1 -> {
+				val una = dura("cascada")
+				largo = una * 2 + 500L
+				for (vuelta in 0 until 2) {
+					val desde = vuelta * (una + 500L)
+					val clase = if (vuelta == 0) 1 else 5
+					despues(desde) { sonar("cascada"); sonar("cascada2") }
+					for (g in lista("cascada")) {
+						cohete(0.28f, 0.2f, desde + g, clase)
+						cohete(0.72f, 0.25f, desde + g, clase)
+					}
+				}
+			}
+			2 -> {
+				largo = dura("medianas")
+				sonar("medianas")
+				for (g in lista("medianas")) cohete(0.15f + Random.nextFloat() * 0.7f, 0.2f + Random.nextFloat() * 0.25f, g, 2)
+			}
+			3 -> {
+				val fuerte = principales["chispas"] ?: 1500L
+				largo = maxOf(dura("chispas"), fuerte + 2500L)
+				sonar("chispas")
+				vista?.cohete(0.5f, 0.28f, fuerte.coerceIn(300L, 9000L), 3)
+				for (g in golpes["chispas"].orEmpty()) if (kotlin.math.abs(g - fuerte) > 300L) despues(g) { azar(2) }
+			}
+			else -> {
+				largo = maxOf(7000L, dura("cinco"))
+				sonar("cinco")
+				lista("cinco").forEachIndexed { i, g -> cohete(0.15f + (i % 5) * 0.175f, 0.2f + (i % 2) * 0.15f, g, 2) }
+			}
+		}
+		despues(largo) { turno(n + 1) }
+	}
+
+	private fun analizar(c: Context, id: Int, nombre: String) {
 		try {
 			val ex = MediaExtractor()
 			c.resources.openRawResourceFd(id).use { ex.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
@@ -125,7 +216,7 @@ object Fuegos {
 			val info = MediaCodec.BufferInfo()
 			var fin = false
 			var vueltas = 0
-			while (vueltas++ < 20000) {
+			while (vueltas++ < 40000) {
 				if (!fin) {
 					val i = dec.dequeueInputBuffer(5000L)
 					if (i >= 0) {
@@ -141,109 +232,39 @@ object Fuegos {
 				}
 				val o = dec.dequeueOutputBuffer(info, 5000L)
 				if (o >= 0) {
-					val b = dec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder()).asShortBuffer()
+					val muestras = dec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder()).asShortBuffer()
 					var m = 0
-					while (b.hasRemaining()) m = maxOf(m, abs(b.get().toInt()))
-					val k = info.presentationTimeUs / 50000L
-					picos[k] = maxOf(picos[k] ?: 0, m)
+					var cuenta = 0
+					while (muestras.hasRemaining()) {
+						m = maxOf(m, kotlin.math.abs(muestras.get().toInt()))
+						cuenta++
+						if (cuenta % 1024 == 0 || !muestras.hasRemaining()) {
+							val porSegundo = formato.getInteger(MediaFormat.KEY_SAMPLE_RATE).toLong() * formato.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+							val k = (info.presentationTimeUs + cuenta * 1000000L / porSegundo) / 50000L
+							picos[k] = maxOf(picos[k] ?: 0, m)
+							m = 0
+						}
+					}
 					dec.releaseOutputBuffer(o, false)
 					if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
 				}
 			}
 			dec.release()
 			ex.release()
-			if (lista != null) {
-				val tope = picos.values.maxOrNull() ?: 0
-				var ultimo = -100L
-				val nuevos = ArrayList<Long>()
-				for (k in picos.keys.sorted()) {
-					val antes = ((picos[k - 1] ?: 0) + (picos[k - 2] ?: 0) + (picos[k - 3] ?: 0)) / 3
-					if (picos[k]!! > tope / 3 && picos[k]!! - antes > tope / 5 && k - ultimo >= 14L) {
-						nuevos.add(k * 50L)
-						ultimo = k
-					}
-				}
-				lista.clear()
-				lista.addAll(nuevos)
-			}
-			val mejor = picos.keys.filter { it >= 14L }.maxByOrNull { k -> picos[k]!! - ((picos[k - 1] ?: 0) + (picos[k - 2] ?: 0) + (picos[k - 3] ?: 0)) / 3 }
-			return if (mejor == null) 1500L else mejor * 50L
-		} catch (e: Exception) {
-			return 1500L
-		}
-	}
-
-	private fun parar() {
-		for (e in potencia) e.release()
-		potencia.clear()
-		show.removeCallbacksAndMessages(null)
-		for (s in sonidos.values) s.release()
-		sonidos.clear()
-		val v = vista ?: return
-		try { (ctx?.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(v) } catch (e: Exception) {}
-		vista = null
-	}
-
-	private fun sonar(n: String) {
-		sonidos[n]?.apply { seekTo(0); start() }
-	}
-
-	private fun dura(n: String, min: Long, max: Long) = (sonidos[n]?.duration?.toLong() ?: min).coerceIn(min, max)
-
-	private fun despues(ms: Long, f: () -> Unit) {
-		show.postDelayed({ f() }, ms)
-	}
-
-	private fun ambiente() {
-		for (i in 0 until 4) vista?.explotar(Random.nextFloat(), 0.08f + Random.nextFloat() * 0.6f, if (i == 0) 2 else 4)
-		despues(700L) { ambiente() }
-	}
-
-	private fun turno(n: Int) {
-		for (s in listOf("salida", "grande", "cascada2", "cascada", "medianas", "chispas", "cinco")) {
-			sonidos[s]?.let { if (it.isPlaying) it.pause() }
-		}
-		var largo = 10000L
-		val bajo = if (n % 5 == 1) 0.2f else 1f
-		sonidos["petardos"]?.setVolume(bajo, bajo)
-		sonidos["fondo"]?.setVolume(0.35f * bajo, 0.35f * bajo)
-		sonidos["silbidos"]?.setVolume(0.2f * bajo, 0.2f * bajo)
-		when (n % 5) {
-			0 -> for (i in 0 until 2) despues(i * 5000L) {
-				val sube = dura("salida", 600L, 3000L)
-				sonar("salida")
-				vista?.cohete(0.5f, 0.3f, sube, 0)
-				despues(sube) { sonar("grande") }
-			}
-			1 -> {
-				largo = dura("cascada", 5000L, 30000L)
-				sonar("cascada"); sonar("cascada2")
-				val una = dura("cascada", 2000L, 20000L)
-				largo = una * 2 + 1000L
-				despues(una + 1000L) { sonar("cascada"); sonar("cascada2") }
-				for (vuelta in 0 until 2) for (g in golpesCascada.ifEmpty { listOf(900L) }) {
-					val sube = g.coerceIn(100L, 900L)
-					val clase = if (vuelta == 0) 1 else 5
-					despues(vuelta * (una + 1000L) + maxOf(0L, g - sube)) { vista?.cohete(0.28f, 0.2f, sube, clase); vista?.cohete(0.72f, 0.25f, sube, clase) }
+			val tope = picos.values.maxOrNull() ?: return
+			fun salto(k: Long) = (picos[k] ?: 0) - ((picos[k - 1] ?: 0) + (picos[k - 2] ?: 0) + (picos[k - 3] ?: 0)) / 3
+			val lista = ArrayList<Long>()
+			var ultimo = -100L
+			for (k in picos.keys.sorted()) {
+				if (picos[k]!! > tope / 4 && salto(k) > tope / 8 && k - ultimo >= 6L) {
+					lista.add(k * 50L)
+					ultimo = k
 				}
 			}
-			2 -> {
-				largo = dura("medianas", 5000L, 14000L)
-				sonar("medianas")
-				for (i in 0 until ((largo - 1000L) / 1100L).toInt()) despues(i * 1100L) { vista?.cohete(0.15f + Random.nextFloat() * 0.7f, 0.2f + Random.nextFloat() * 0.25f, 800L, 2) }
-			}
-			3 -> {
-				largo = dura("chispas", 5000L, 12000L)
-				sonar("chispas")
-				val espera = golpeChispas.coerceIn(500L, 9000L); largo = maxOf(largo, espera + 2500L); vista?.cohete(0.5f, 0.28f, espera, 3)
-			}
-			else -> {
-				largo = 7000L
-				sonar("cinco")
-				for (i in 0 until 5) despues(i * 1100L) { vista?.cohete(0.15f + i * 0.175f, 0.2f + (i % 2) * 0.15f, 900L, 2) }
-			}
-		}
-		despues(largo) { turno(n + 1) }
+			golpes[nombre] = lista
+			val desde = if (nombre == "chispas") 14L else 0L
+			picos.keys.filter { it >= desde }.maxByOrNull { salto(it) }?.let { principales[nombre] = it * 50L }
+		} catch (e: Exception) {}
 	}
 }
 
