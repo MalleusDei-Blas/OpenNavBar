@@ -22,6 +22,8 @@ object Pecera {
 		handler.postDelayed(tarea, 300)
 	}
 
+	fun servicio() = ctx
+
 	fun start(c: Context) {
 		for (v in vistas.values) quitar(v)
 		vistas.clear()
@@ -91,6 +93,7 @@ private class Nado(context: Context, private val prefs: SharedPreferences, priva
 	private var enchufado = false
 	private var nivel = 0f
 	private var leido = 0L
+	private var huida = 0f
 	private val colores = intArrayOf(0xFFFF8A30.toInt(), 0xFFFFD740.toInt(), 0xFF40E0FF.toInt(), 0xFFFF5C93.toInt(), 0xFF7CFF6B.toInt())
 
 	private fun leer(ahora: Long) {
@@ -154,7 +157,8 @@ private class Nado(context: Context, private val prefs: SharedPreferences, priva
 	private fun pez(canvas: Canvas, i: Int, tipo: Int, cantidad: Int, t: Float, w: Float, medio: Float, dir: Float, salto: Float, d: Float) {
 		val medusa = tipo == 5 || tipo == 6
 		val vel = (if (medusa) 12f + i % 5 else 22f + (i * 13) % 40) * d
-		val x = (t * vel + i * w / cantidad) % (w + 60f * d) - 30f * d
+		if (Tiburones.hay) huida += 1.2f * d
+		val x = (t * vel + i * w / cantidad + huida) % (w + 60f * d) - 30f * d
 		val ciclo = (t + i * 1.7f) % (6f + i % 8)
 		var y = medio + sin(t * 2f + i) * barra * 0.14f
 		var giro = 0f

@@ -16,6 +16,13 @@ class SwipeInterceptLayout(context: Context, attrs: AttributeSet? = null) : Line
 	private var startX = 0f
 	private var startY = 0f
 	private var swiping = false
+	private var subiendo = false
+
+	private fun haciaArriba(ev: MotionEvent): Boolean {
+		if (orientation == VERTICAL || !androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).getBoolean("tiburones_on", false)) return false
+		val alto = startY - ev.rawY
+		return alto >= 24 * resources.displayMetrics.density && alto > abs(ev.rawX - startX) * 1.5f
+	}
 
 	private fun along(ev: MotionEvent) = if (orientation == VERTICAL) ev.rawY - startY else ev.rawX - startX
 	private fun across(ev: MotionEvent) = if (orientation == VERTICAL) ev.rawX - startX else ev.rawY - startY
@@ -31,8 +38,12 @@ class SwipeInterceptLayout(context: Context, attrs: AttributeSet? = null) : Line
 				startX = ev.rawX
 				startY = ev.rawY
 				swiping = false
+				subiendo = false
 			}
-			MotionEvent.ACTION_MOVE -> if (!swiping && isSwipe(ev)) {
+			MotionEvent.ACTION_MOVE -> if (haciaArriba(ev)) {
+				subiendo = true
+				return true
+			} else if (!swiping && isSwipe(ev)) {
 				swiping = true
 				return true
 			}
@@ -46,10 +57,16 @@ class SwipeInterceptLayout(context: Context, attrs: AttributeSet? = null) : Line
 				startX = ev.rawX
 				startY = ev.rawY
 				swiping = false
+				subiendo = false
 				return true
 			}
-			MotionEvent.ACTION_MOVE -> if (!swiping && isSwipe(ev)) swiping = true
-			MotionEvent.ACTION_UP -> if (swiping) {
+			MotionEvent.ACTION_MOVE -> if (haciaArriba(ev)) subiendo = true else if (!swiping && isSwipe(ev)) swiping = true
+			MotionEvent.ACTION_UP -> if (subiendo) {
+				subiendo = false
+				swiping = false
+				Tiburones.tirar(startX)
+				return true
+			} else if (swiping) {
 				swiping = false
 				onSwipe?.invoke(along(ev) > 0)
 				return true
