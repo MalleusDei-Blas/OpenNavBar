@@ -306,6 +306,7 @@ fun android.app.Activity.topBarDialog() {
 	deslizador("Altura de saltos y burbujas", "pecera_altura", 10, 200, 60)
 	interruptor("Show de fuegos artificiales", "fuegos_on", false)
 	interruptor("Fuegos solos a las 00:00", "fuegos_medianoche", true)
+	interruptor("Cuenta regresiva al encender el show", "fuegos_contar", false)
 	interruptor("Wifi", "top_bar_wifi", true)
 	interruptor("Batería", "top_bar_battery", true)
 	interruptor("Porcentaje de batería", "top_bar_percent", true)

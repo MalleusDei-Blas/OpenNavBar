@@ -23,6 +23,17 @@ object Fuegos {
 	private val show = Handler(Looper.getMainLooper())
 	private val sonidos = HashMap<String, MediaPlayer>()
 	private var ultimoDia = -1
+	private var pendiente = false
+	private var anioCuenta = 0
+
+	private fun nochevieja() {
+		parar()
+		pendiente = true
+		principal.removeCallbacks(apagar)
+		poner(true)
+		revisar()
+		principal.postDelayed(apagar, 310000L)
+	}
 	private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, k ->
 		if (k == "fuegos_on") principal.post { revisar() }
 	}
@@ -33,6 +44,14 @@ object Fuegos {
 			val prefs = PreferenceManager.getDefaultSharedPreferences(c)
 			val pantalla = (c.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
 			val h = Calendar.getInstance()
+			if (pantalla && prefs.getBoolean("fuegos_medianoche", true) && h.get(Calendar.MONTH) == Calendar.DECEMBER &&
+				h.get(Calendar.DAY_OF_MONTH) == 31 && h.get(Calendar.HOUR_OF_DAY) == 23 && h.get(Calendar.MINUTE) == 59 &&
+				h.get(Calendar.SECOND) >= 40 && anioCuenta != h.get(Calendar.YEAR)) {
+				anioCuenta = h.get(Calendar.YEAR)
+				ultimoDia = 1
+				val falta = 50000L - h.get(Calendar.SECOND) * 1000L - h.get(Calendar.MILLISECOND)
+				principal.postDelayed({ nochevieja() }, maxOf(0L, falta))
+			}
 			if (vista != null && !pantalla) poner(false)
 			if (pantalla && prefs.getBoolean("fuegos_medianoche", true) && h.get(Calendar.HOUR_OF_DAY) == 0 &&
 				h.get(Calendar.MINUTE) < 2 && ultimoDia != h.get(Calendar.DAY_OF_YEAR)) {
@@ -101,8 +120,14 @@ object Fuegos {
 			subir("cascada", 2000)
 			subir("cascada2", 2000)
 			volumen(1f)
-			for (n in listOf("fondo", "silbidos", "petardos")) bucle(n)
-			turno(0)
+			val contar = pendiente || PreferenceManager.getDefaultSharedPreferences(c).getBoolean("fuegos_contar", false)
+			pendiente = false
+			if (contar) v.contar()
+			despues(if (contar) 10000L else 0L) {
+				for (n in listOf("fondo", "silbidos", "petardos")) bucle(n)
+				turno(0)
+			}
+			
 		} catch (e: Exception) {
 			android.widget.Toast.makeText(c, "Error fuegos: $e", 1).show()
 		}
@@ -355,14 +380,85 @@ private class Cielo(context: Context) : View(context) {
 		}
 	}
 
+	private var ultimaForma = 0L
+	private var numeroForma = 0
+	private var cuentaDesde = 0L
+	private val letra = Paint(Paint.ANTI_ALIAS_FLAG)
+
+	fun contar() {
+		cuentaDesde = SystemClock.uptimeMillis()
+		invalidate()
+	}
+
+	private fun forma(x: Float, y: Float, tipo: Int) {
+		val puntos = ArrayList<Pair<Float, Float>>()
+		if (tipo == 6) {
+			for (i in 0 until 90) {
+				val a = i * 6.2832f / 90f
+				val s = sin(a)
+				puntos.add(Pair(s * s * s, -(13f * cos(a) - 5f * cos(2f * a) - 2f * cos(3f * a) - cos(4f * a)) / 16f))
+			}
+		} else {
+			val esquinas = if (tipo == 7) (0 until 10).map {
+				val a = -1.5708f + it * 0.6283f
+				val r = if (it % 2 == 0) 1f else 0.42f
+				Pair(cos(a) * r, sin(a) * r)
+			} else listOf(-0.2f to -1f, 0.2f to -1f, 0.2f to -0.45f, 0.65f to -0.45f, 0.65f to -0.05f, 0.2f to -0.05f,
+				0.2f to 1f, -0.2f to 1f, -0.2f to -0.05f, -0.65f to -0.05f, -0.65f to -0.45f, -0.2f to -0.45f)
+			for (i in esquinas.indices) {
+				val a = esquinas[i]
+				val b = esquinas[(i + 1) % esquinas.size]
+				for (j in 0 until 9) puntos.add(Pair(a.first + (b.first - a.first) * j / 9f, a.second + (b.second - a.second) * j / 9f))
+			}
+		}
+		val radio = width * 0.28f
+		val ahora = SystemClock.uptimeMillis()
+		puntos.forEachIndexed { i, q ->
+			chispas.add(Chispa(x, y, q.first * radio * 2f, q.second * radio * 2f, ahora, 2.6f, colores[(i / 4) % 5], 10f * dp, 0.05f))
+		}
+	}
+
+	private fun dibujarCuenta(canvas: Canvas, ahora: Long) {
+		if (cuentaDesde == 0L) return
+		val s = (ahora - cuentaDesde) / 1000f
+		if (s >= 10f) {
+			cuentaDesde = 0L
+			return
+		}
+		val paso = s.toInt()
+		val k = s - paso
+		val texto = (10 - paso).toString()
+		letra.textAlign = Paint.Align.CENTER
+		letra.isFakeBoldText = true
+		letra.textSize = 100f
+		val ancho = width * (0.95f - 0.7f * k)
+		letra.textSize = minOf(100f * ancho / letra.measureText(texto), height * 0.6f * (1f - 0.7f * k))
+		val giro = paso % 5
+		letra.shader = LinearGradient(0f, height * 0.25f, width.toFloat(), height * 0.75f,
+			intArrayOf(colores[giro], colores[(giro + 1) % 5], colores[(giro + 2) % 5]), null, Shader.TileMode.CLAMP)
+		letra.alpha = (255 * (1f - k * k)).toInt()
+		letra.setShadowLayer(18f * dp, 0f, 0f, colores[(giro + 3) % 5])
+		canvas.drawText(texto, width / 2f, height / 2f - (letra.ascent() + letra.descent()) / 2f, letra)
+	}
+
 	fun cohete(x: Float, y: Float, dura: Long, tipo: Int) {
 		if (visibility != VISIBLE) return
 		if ((tipo == 1 || tipo == 5) && cohetes.count { it.tipo == 1 || it.tipo == 5 } >= 2) return
-		cohetes.add(Cohete(x, y, SystemClock.uptimeMillis(), dura, tipo))
+		var clase = tipo
+		val ya = SystemClock.uptimeMillis()
+		if (tipo == 2 && ya - ultimaForma > 1500L) {
+			ultimaForma = ya
+			clase = 6 + numeroForma++ % 3
+		}
+		cohetes.add(Cohete(x, y, ya, dura, clase))
 	}
 
 	fun explotar(fx: Float, fy: Float, tipo: Int) {
 		if (visibility != VISIBLE || width == 0 || chispas.size > 1200) return
+		if (tipo >= 6) {
+			forma(fx * width, fy * height, tipo)
+			return
+		}
 		val cuantas = intArrayOf(220, 60, 80, 300, 24, 60)[tipo]
 		val radio = width * floatArrayOf(0.6f, 0.32f, 0.3f, 0.65f, 0.12f, 0.36f)[tipo]
 		val unico = colores[Random.nextInt(5)]
@@ -382,6 +478,7 @@ private class Cielo(context: Context) : View(context) {
 		val ahora = SystemClock.uptimeMillis()
 		p.strokeCap = Paint.Cap.ROUND
 		dibujarEfectos(canvas, ahora)
+		dibujarCuenta(canvas, ahora)
 		val it = cohetes.iterator()
 		val listos = ArrayList<Cohete>()
 		while (it.hasNext()) {
@@ -426,6 +523,15 @@ private class Cielo(context: Context) : View(context) {
 			p.color = c.color
 			p.alpha = (255 * (1f - t / c.vida)).toInt().coerceIn(0, 255)
 			p.strokeWidth = 2.5f * dp
+			if (c.vida == 2.6f) {
+				p.strokeWidth = 5f * dp
+				if (Random.nextInt(7) == 0) {
+					val color = p.color
+					p.color = Color.WHITE
+					canvas.drawCircle(c.x + c.vx * f, c.y + c.vy * f + c.cae * t * t, 4.5f * dp, p)
+					p.color = color
+				}
+			}
 			canvas.drawLine(c.x + c.vx * g, c.y + c.vy * g + c.cae * antes * antes, c.x + c.vx * f, c.y + c.vy * f + c.cae * t * t, p)
 		}
 		postInvalidateDelayed(25L)
