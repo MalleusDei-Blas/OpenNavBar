@@ -48,6 +48,7 @@ object TopBar {
 		ctx = c
 		color = fondo
 		Pecera.start(c)
+		Fuegos.start(c)
 		PreferenceManager.getDefaultSharedPreferences(c).registerOnSharedPreferenceChangeListener(listener)
 		handler.postDelayed(tarea, 1000)
 	}
@@ -303,6 +304,8 @@ fun android.app.Activity.topBarDialog() {
 	interruptor("Pecera arriba", "pecera_top", false)
 	interruptor("Pecera abajo", "pecera_bottom", false)
 	deslizador("Altura de saltos y burbujas", "pecera_altura", 10, 200, 60)
+	interruptor("Show de fuegos artificiales", "fuegos_on", false)
+	interruptor("Fuegos solos a las 00:00", "fuegos_medianoche", true)
 	interruptor("Wifi", "top_bar_wifi", true)
 	interruptor("Batería", "top_bar_battery", true)
 	interruptor("Porcentaje de batería", "top_bar_percent", true)
