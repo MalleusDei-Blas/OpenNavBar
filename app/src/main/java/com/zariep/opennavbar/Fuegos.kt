@@ -65,7 +65,7 @@ object Fuegos {
 	private val golpes = java.util.concurrent.ConcurrentHashMap<String, List<Long>>()
 	private val principales = java.util.concurrent.ConcurrentHashMap<String, Long>()
 	private val potencia = ArrayList<LoudnessEnhancer>()
-	private val nombres = listOf("salida", "grande", "fondo", "silbidos", "cascada", "medianas", "chispas", "cinco", "petardos")
+	private val nombres = listOf("salida", "grande", "fondo", "silbidos", "cascada", "medianas", "chispas", "cinco", "petardos", "destellos", "peonia", "bolita", "cris_salida")
 
 	fun start(c: Context) {
 		parar()
@@ -218,9 +218,9 @@ object Fuegos {
 	private fun lista(n: String) = golpes[n]?.takeIf { it.isNotEmpty() } ?: listOf(900L)
 
 	private fun turno(n: Int) {
-		volumen(if (n % 5 == 1) 0.2f else 1f)
+		volumen(if (n % 8 == 1) 0.2f else if (n % 8 >= 5) 0.4f else 1f)
 		var largo = 10000L
-		when (n % 5) {
+		when (n % 8) {
 			0 -> for (i in 0 until 2) despues(i * 5000L) {
 				val sube = dura("salida").coerceAtMost(3000L)
 				val golpe = principales["grande"] ?: 0L
@@ -235,6 +235,7 @@ object Fuegos {
 					val desde = vuelta * (una + 500L)
 					val clase = if (vuelta == 0) 1 else 5
 					despues(desde) { sonar("cascada"); sonar("cascada2") }
+					despues(desde + lista("cascada").first() + 600L) { sonar("destellos") }
 					for (g in lista("cascada")) {
 						cohete(0.28f, 0.2f, desde + g, clase)
 						cohete(0.72f, 0.25f, desde + g, clase)
@@ -252,6 +253,27 @@ object Fuegos {
 				sonar("chispas")
 				vista?.cohete(0.5f, 0.28f, fuerte.coerceIn(300L, 9000L), 3)
 				for (g in golpes["chispas"].orEmpty()) if (kotlin.math.abs(g - fuerte) > 300L) despues(g) { azar(2) }
+			}
+			5 -> {
+				val g = principales["peonia"] ?: 900L
+				largo = maxOf(dura("peonia"), g + 3000L)
+				sonar("peonia")
+				cohete(0.5f, 0.3f, g, 10)
+			}
+			6 -> {
+				val g = principales["bolita"] ?: 900L
+				val sube = g.coerceIn(300L, 3000L)
+				largo = maxOf(dura("bolita"), g + 3500L)
+				sonar("bolita")
+				despues(maxOf(0L, g - sube)) { vista?.cohete(0.5f, 0.3f, sube, 11) }
+			}
+			7 -> {
+				val sube = dura("cris_salida").coerceAtMost(3000L)
+				val golpe = principales["grande"] ?: 0L
+				largo = sube + maxOf(dura("grande"), golpe + 3000L)
+				sonar("cris_salida")
+				vista?.cohete(0.5f, 0.3f, sube + golpe, 12)
+				despues(sube) { sonar("grande") }
 			}
 			else -> {
 				largo = maxOf(7000L, dura("cinco"))
@@ -454,6 +476,10 @@ private class Cielo(context: Context) : View(context) {
 
 	fun explotar(fx: Float, fy: Float, tipo: Int) {
 		if (visibility != VISIBLE || width == 0 || chispas.size > 1200) return
+		if (tipo >= 10) {
+			nueva(fx * width, fy * height, tipo)
+			return
+		}
 		if (tipo >= 6) {
 			forma(fx * width, fy * height, tipo)
 			return
@@ -470,6 +496,35 @@ private class Cielo(context: Context) : View(context) {
 			val vida = if (tipo == 1 || tipo == 5) 3.2f else if (tipo == 4) 0.9f else 1.5f + Random.nextFloat() * 0.8f
 			chispas.add(Chispa(fx * width, fy * height, cos(a) * v, sin(a) * v, ahora, vida, color,
 				(if (tipo == 1 || tipo == 5) 90f else 30f) * dp, if (tipo == 1 || tipo == 5) 0.35f else 0.07f))
+		}
+	}
+
+	private fun nueva(x: Float, y: Float, tipo: Int) {
+		val ahora = SystemClock.uptimeMillis()
+		val cuantas = if (tipo == 10) 200 else if (tipo == 11) 320 else 380
+		efectos(x, y, width * 0.5f)
+		for (i in 0 until cuantas) {
+			val a = Random.nextFloat() * 6.2832f
+			val v: Float
+			val color: Int
+			val vida: Float
+			var cola = 0.07f
+			if (tipo == 10) {
+				val afuera = i % 3 != 0
+				v = width * (if (afuera) 0.8f + Random.nextFloat() * 0.1f else 0.45f)
+				color = colores[if (afuera) (a / 6.2832f * 5f).toInt().coerceIn(0, 4) else 5]
+				vida = 2.2f
+			} else if (tipo == 11) {
+				v = width * 1.15f * sqrt(Random.nextFloat())
+				color = colores[i % 6]
+				vida = 3.0f
+			} else {
+				v = width * 1.2f * (0.35f + Random.nextFloat() * 0.65f)
+				color = if (i % 5 == 0) Color.WHITE else if (i % 2 == 0) 0xFFFFC34D.toInt() else 0xFFFF5090.toInt()
+				vida = 2.4f
+				cola = 0.25f
+			}
+			chispas.add(Chispa(x, y, cos(a) * v, sin(a) * v, ahora, vida, color, 25f * dp, cola))
 		}
 	}
 
@@ -530,6 +585,12 @@ private class Cielo(context: Context) : View(context) {
 					canvas.drawCircle(c.x + c.vx * f, c.y + c.vy * f + c.cae * t * t, 4.5f * dp, p)
 					p.color = color
 				}
+			}
+			if ((c.vida == 3.0f || c.vida == 2.2f) && t > 0.5f && Random.nextInt(if (c.vida == 3.0f) 4 else 10) == 0) {
+				val col = p.color
+				p.color = Color.WHITE
+				canvas.drawCircle(c.x + c.vx * f, c.y + c.vy * f + c.cae * t * t, 3f * dp, p)
+				p.color = col
 			}
 			canvas.drawLine(c.x + c.vx * g, c.y + c.vy * g + c.cae * antes * antes, c.x + c.vx * f, c.y + c.vy * f + c.cae * t * t, p)
 		}
