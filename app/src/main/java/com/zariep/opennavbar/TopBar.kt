@@ -305,7 +305,22 @@ fun android.app.Activity.topBarDialog() {
 	interruptor("Pecera abajo", "pecera_bottom", false)
 	deslizador("Altura de saltos y burbujas", "pecera_altura", 10, 200, 60)
 	interruptor("Show de fuegos artificiales", "fuegos_on", false)
-	interruptor("Fuegos solos a las 00:00", "fuegos_medianoche", true)
+	interruptor("Fuegos programados", "fuegos_medianoche", true)
+	caja.addView(android.widget.Button(act).apply {
+		fun rotulo() = String.format("Día y hora: %02d/%02d %02d:%02d", p.getInt("fuegos_dia", 1),
+			p.getInt("fuegos_mes", 0) + 1, p.getInt("fuegos_hora", 0), p.getInt("fuegos_min", 0))
+		text = rotulo()
+		setOnClickListener {
+			val anio = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+			android.app.DatePickerDialog(act, { _, _, mes, dia ->
+				android.app.TimePickerDialog(act, { _, hora, minuto ->
+					p.edit().putInt("fuegos_dia", dia).putInt("fuegos_mes", mes)
+						.putInt("fuegos_hora", hora).putInt("fuegos_min", minuto).apply()
+					text = rotulo()
+				}, p.getInt("fuegos_hora", 0), p.getInt("fuegos_min", 0), true).show()
+			}, anio, p.getInt("fuegos_mes", 0), p.getInt("fuegos_dia", 1)).show()
+		}
+	})
 	interruptor("Cuenta regresiva al encender el show", "fuegos_contar", false)
 	interruptor("Wifi", "top_bar_wifi", true)
 	interruptor("Batería", "top_bar_battery", true)

@@ -24,6 +24,7 @@ object Fuegos {
 	private val sonidos = HashMap<String, MediaPlayer>()
 	private var ultimoDia = -1
 	private var pendiente = false
+	private var programado = 0L
 	private var anioCuenta = 0
 
 	private fun nochevieja() {
@@ -43,21 +44,19 @@ object Fuegos {
 			val c = ctx ?: return
 			val prefs = PreferenceManager.getDefaultSharedPreferences(c)
 			val pantalla = (c.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
-			val h = Calendar.getInstance()
-			if (pantalla && prefs.getBoolean("fuegos_medianoche", true) && h.get(Calendar.MONTH) == Calendar.DECEMBER &&
-				h.get(Calendar.DAY_OF_MONTH) == 31 && h.get(Calendar.HOUR_OF_DAY) == 23 && h.get(Calendar.MINUTE) == 59 &&
-				h.get(Calendar.SECOND) >= 40 && anioCuenta != h.get(Calendar.YEAR)) {
-				anioCuenta = h.get(Calendar.YEAR)
-				ultimoDia = 1
-				val falta = 50000L - h.get(Calendar.SECOND) * 1000L - h.get(Calendar.MILLISECOND)
-				principal.postDelayed({ nochevieja() }, maxOf(0L, falta))
-			}
 			if (vista != null && !pantalla) poner(false)
-			if (pantalla && prefs.getBoolean("fuegos_medianoche", true) && h.get(Calendar.HOUR_OF_DAY) == 0 &&
-				h.get(Calendar.MINUTE) < 2 && ultimoDia != h.get(Calendar.DAY_OF_YEAR)) {
-				ultimoDia = h.get(Calendar.DAY_OF_YEAR)
-				poner(true)
-				principal.postDelayed(apagar, 300000L)
+			if (pantalla && prefs.getBoolean("fuegos_medianoche", true)) {
+				val ahora = System.currentTimeMillis()
+				val cuando = Calendar.getInstance()
+				cuando.set(cuando.get(Calendar.YEAR), prefs.getInt("fuegos_mes", 0), prefs.getInt("fuegos_dia", 1),
+					prefs.getInt("fuegos_hora", 0), prefs.getInt("fuegos_min", 0), 0)
+				cuando.set(Calendar.MILLISECOND, 0)
+				if (cuando.timeInMillis < ahora - 60000L) cuando.add(Calendar.YEAR, 1)
+				val falta = cuando.timeInMillis - ahora
+				if (falta > 0L && falta <= 20000L && programado != cuando.timeInMillis) {
+					programado = cuando.timeInMillis
+					principal.postDelayed({ nochevieja() }, maxOf(0L, falta - 10000L))
+				}
 			}
 			principal.postDelayed(this, 2000L)
 		}
