@@ -278,6 +278,48 @@ private class Cielo(context: Context) : View(context) {
 	private val colores = intArrayOf(0xFFFF4060.toInt(), 0xFFFFD040.toInt(), 0xFF40E0FF.toInt(), 0xFF70FF60.toInt(), 0xFFD070FF.toInt(), 0xFFFFFFFF.toInt())
 	private val dp = context.resources.displayMetrics.density
 
+	private class Brasa(val x: Float, val y: Float, val vel: Float, val fase: Float, val nace: Long)
+	private val brasas = ArrayList<Brasa>()
+	private val humos = ArrayList<Brasa>()
+
+	private fun efectos(x: Float, y: Float, radio: Float) {
+		val ahora = SystemClock.uptimeMillis()
+		if (humos.size < 10) humos.add(Brasa(x, y, radio * 0.5f, 0f, ahora))
+		for (i in 0 until 22) {
+			if (brasas.size >= 160) break
+			brasas.add(Brasa(x + (Random.nextFloat() - 0.5f) * radio * 1.6f, y + (Random.nextFloat() - 0.5f) * radio,
+				(120f + Random.nextFloat() * 160f) * dp, Random.nextFloat() * 6.28f, ahora))
+		}
+	}
+
+	private fun dibujarEfectos(canvas: Canvas, ahora: Long) {
+		humos.removeAll { ahora - it.nace > 2500L }
+		for (h in humos) {
+			val k = (ahora - h.nace) / 2500f
+			p.color = 0xFFB0B8C8.toInt()
+			p.alpha = (28 * (1f - k)).toInt()
+			for (j in 0 until 4) {
+				val ang = j * 1.7f
+				canvas.drawCircle(h.x + cos(ang) * h.vel * 0.5f * (0.4f + k), h.y + sin(ang) * h.vel * 0.3f - k * 40f * dp, h.vel * (0.35f + 0.5f * k), p)
+			}
+		}
+		brasas.removeAll { it.y + it.vel * (ahora - it.nace) / 1000f > height }
+		var i = 0
+		for (b in brasas) {
+			val s = (ahora - b.nace) / 1000f
+			val x = b.x + sin(s * 3f + b.fase) * 12f * dp
+			val y = b.y + b.vel * s
+			val paso = (ahora / 100L).toInt() + i++
+			p.color = colores[paso % 6]
+			p.strokeWidth = 1.5f * dp
+			canvas.drawCircle(x, y, (if (paso % 3 == 0) 3.5f else 2f) * dp, p)
+			if (paso % 5 == 0) {
+				canvas.drawLine(x - 9f * dp, y, x + 9f * dp, y, p)
+				canvas.drawLine(x, y - 9f * dp, x, y + 9f * dp, p)
+			}
+		}
+	}
+
 	fun cohete(x: Float, y: Float, dura: Long, tipo: Int) {
 		if ((tipo == 1 || tipo == 5) && cohetes.count { it.tipo == 1 || it.tipo == 5 } >= 2) return
 		cohetes.add(Cohete(x, y, SystemClock.uptimeMillis(), dura, tipo))
@@ -288,6 +330,7 @@ private class Cielo(context: Context) : View(context) {
 		val cuantas = intArrayOf(220, 60, 80, 300, 24, 60)[tipo]
 		val radio = width * floatArrayOf(0.6f, 0.32f, 0.3f, 0.65f, 0.12f, 0.36f)[tipo]
 		val unico = colores[Random.nextInt(5)]
+		if (tipo != 4) efectos(fx * width, fy * height, radio)
 		val ahora = SystemClock.uptimeMillis()
 		for (i in 0 until cuantas) {
 			val a = Random.nextFloat() * 6.2832f
@@ -302,6 +345,7 @@ private class Cielo(context: Context) : View(context) {
 	override fun onDraw(canvas: Canvas) {
 		val ahora = SystemClock.uptimeMillis()
 		p.strokeCap = Paint.Cap.ROUND
+		dibujarEfectos(canvas, ahora)
 		val it = cohetes.iterator()
 		val listos = ArrayList<Cohete>()
 		while (it.hasNext()) {
