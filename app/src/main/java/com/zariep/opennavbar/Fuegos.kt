@@ -218,7 +218,14 @@ object Fuegos {
 			1 -> {
 				largo = dura("cascada", 5000L, 30000L)
 				sonar("cascada"); sonar("cascada2")
-				for (g in golpesCascada.ifEmpty { listOf(900L) }) { val sube = g.coerceIn(100L, 900L); despues(maxOf(0L, g - sube)) { vista?.cohete(0.28f, 0.2f, sube, 1); vista?.cohete(0.72f, 0.25f, sube, 1) } }
+				val una = dura("cascada", 2000L, 20000L)
+				largo = una * 2 + 1000L
+				despues(una + 1000L) { sonar("cascada"); sonar("cascada2") }
+				for (vuelta in 0 until 2) for (g in golpesCascada.ifEmpty { listOf(900L) }) {
+					val sube = g.coerceIn(100L, 900L)
+					val clase = if (vuelta == 0) 1 else 5
+					despues(vuelta * (una + 1000L) + maxOf(0L, g - sube)) { vista?.cohete(0.28f, 0.2f, sube, clase); vista?.cohete(0.72f, 0.25f, sube, clase) }
+				}
 			}
 			2 -> {
 				largo = dura("medianas", 5000L, 14000L)
@@ -256,17 +263,17 @@ private class Cielo(context: Context) : View(context) {
 
 	fun explotar(fx: Float, fy: Float, tipo: Int) {
 		if (width == 0 || chispas.size > 2500) return
-		val cuantas = intArrayOf(260, 110, 90, 360, 30)[tipo]
-		val radio = width * floatArrayOf(0.6f, 0.32f, 0.3f, 0.65f, 0.12f)[tipo]
+		val cuantas = intArrayOf(260, 110, 90, 360, 30, 150)[tipo]
+		val radio = width * floatArrayOf(0.6f, 0.32f, 0.3f, 0.65f, 0.12f, 0.36f)[tipo]
 		val unico = colores[Random.nextInt(5)]
 		val ahora = SystemClock.uptimeMillis()
 		for (i in 0 until cuantas) {
 			val a = Random.nextFloat() * 6.2832f
 			val v = radio * 2f * (if (tipo == 0 && i % 2 == 0) 0.95f else sqrt(Random.nextFloat()))
-			val color = if (tipo == 1) 0xFFFFC34D.toInt() else if (tipo == 3) colores[i % 3] else if (tipo == 0) colores[i % 6] else unico
-			val vida = if (tipo == 1) 3.2f else if (tipo == 4) 0.9f else 1.5f + Random.nextFloat() * 0.8f
+			val color = if (tipo == 5) (if (i % 2 == 0) 0xFFFFFFFF.toInt() else 0xFF39FF14.toInt()) else if (tipo == 1) 0xFFFFC34D.toInt() else if (tipo == 3) colores[i % 3] else if (tipo == 0) colores[i % 6] else unico
+			val vida = if (tipo == 1 || tipo == 5) 3.2f else if (tipo == 4) 0.9f else 1.5f + Random.nextFloat() * 0.8f
 			chispas.add(Chispa(fx * width, fy * height, cos(a) * v, sin(a) * v, ahora, vida, color,
-				(if (tipo == 1) 90f else 30f) * dp, if (tipo == 1) 0.35f else 0.07f))
+				(if (tipo == 1 || tipo == 5) 90f else 30f) * dp, if (tipo == 1 || tipo == 5) 0.35f else 0.07f))
 		}
 	}
 
