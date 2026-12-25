@@ -279,12 +279,13 @@ private class Cielo(context: Context) : View(context) {
 	private val dp = context.resources.displayMetrics.density
 
 	fun cohete(x: Float, y: Float, dura: Long, tipo: Int) {
+		if ((tipo == 1 || tipo == 5) && cohetes.count { it.tipo == 1 || it.tipo == 5 } >= 2) return
 		cohetes.add(Cohete(x, y, SystemClock.uptimeMillis(), dura, tipo))
 	}
 
 	fun explotar(fx: Float, fy: Float, tipo: Int) {
-		if (width == 0 || chispas.size > 2500) return
-		val cuantas = intArrayOf(260, 110, 90, 360, 30, 150)[tipo]
+		if (width == 0 || chispas.size > 1200) return
+		val cuantas = intArrayOf(220, 60, 80, 300, 24, 60)[tipo]
 		val radio = width * floatArrayOf(0.6f, 0.32f, 0.3f, 0.65f, 0.12f, 0.36f)[tipo]
 		val unico = colores[Random.nextInt(5)]
 		val ahora = SystemClock.uptimeMillis()
@@ -313,12 +314,26 @@ private class Cielo(context: Context) : View(context) {
 			}
 			val x = c.x * width
 			val y = height - (height - c.fin * height) * (1f - (1f - k) * (1f - k))
-			p.color = 0xFFFFE9A0.toInt()
-			p.strokeWidth = 4f * dp
-			canvas.drawLine(x, y, x, y + 40f * dp * (1f - k), p)
+			// DESTELLOS
+			val turnoColor = (ahora / 90L).toInt()
+			val color = colores[turnoColor % 5]
+			p.color = color
+			p.strokeWidth = 7f * dp
+			canvas.drawLine(x, y, x, y + 55f * dp * (1f - k), p)
+			p.alpha = 70
+			canvas.drawCircle(x, y, 20f * dp, p)
+			p.alpha = 255
+			canvas.drawCircle(x, y, 11f * dp, p)
+			p.color = Color.WHITE
+			canvas.drawCircle(x, y, 5f * dp, p)
 			p.strokeWidth = 2f * dp
-			for (j in 0 until if (c.tipo == 3) 70 else 4) {
-				canvas.drawPoint(x + (Random.nextFloat() - 0.5f) * 24f * dp, y + Random.nextFloat() * 60f * dp, p)
+			val largo = (if (turnoColor % 2 == 0) 30f else 18f) * dp
+			canvas.drawLine(x - largo, y, x + largo, y, p)
+			canvas.drawLine(x, y - largo, x, y + largo, p)
+			p.strokeWidth = 3.5f * dp
+			for (j in 0 until if (c.tipo == 3) 50 else 10) {
+				p.color = colores[(turnoColor + j) % 6]
+				canvas.drawPoint(x + (Random.nextFloat() - 0.5f) * 40f * dp, y + Random.nextFloat() * 70f * dp, p)
 			}
 		}
 		for (c in listos) explotar(c.x, c.fin, c.tipo)
