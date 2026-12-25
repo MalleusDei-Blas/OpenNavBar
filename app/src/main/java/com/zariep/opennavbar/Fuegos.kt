@@ -3,7 +3,12 @@ package com.zariep.opennavbar
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.*
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.media.MediaPlayer
+import android.media.audiofx.LoudnessEnhancer
+import java.nio.ByteOrder
 import android.os.*
 import android.view.*
 import androidx.preference.PreferenceManager
@@ -45,6 +50,8 @@ object Fuegos {
 		val prefs = PreferenceManager.getDefaultSharedPreferences(c)
 		prefs.edit().putBoolean("fuegos_on", false).apply()
 		prefs.registerOnSharedPreferenceChangeListener(listener)
+		val chispa = c.resources.getIdentifier("fw_chispas", "raw", c.packageName)
+		Thread { golpeChispas = golpe(c, chispa) }.start()
 		principal.removeCallbacks(reloj)
 		principal.post(reloj)
 	}
@@ -73,10 +80,15 @@ object Fuegos {
 				PixelFormat.TRANSLUCENT)
 			(c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, lp)
 			vista = v
-			for (n in listOf("salida", "grande", "fondo", "silbidos", "cascada", "medianas", "chispas", "cinco")) {
+			for (n in listOf("salida", "grande", "fondo", "silbidos", "cascada", "medianas", "chispas", "cinco", "petardos")) {
 				val id = c.resources.getIdentifier("fw_$n", "raw", c.packageName)
 				if (id != 0) MediaPlayer.create(c, id)?.let { sonidos[n] = it }
 			}
+			val doble = c.resources.getIdentifier("fw_cascada", "raw", c.packageName)
+			MediaPlayer.create(c, doble)?.let { sonidos["cascada2"] = it }
+			sonidos["petardos"]?.apply { isLooping = true; setVolume(1f, 1f); start() }
+			subir("petardos", 1000)
+			subir("chispas", 1500)
 			sonidos["fondo"]?.apply { isLooping = true; setVolume(0.35f, 0.35f); start() }
 			sonidos["silbidos"]?.apply { isLooping = true; setVolume(0.2f, 0.2f); start() }
 			ambiente()
@@ -86,7 +98,66 @@ object Fuegos {
 		}
 	}
 
+	private var golpeChispas = 1500L
+	private val potencia = ArrayList<LoudnessEnhancer>()
+
+	private fun subir(n: String, ganancia: Int) {
+		val s = sonidos[n] ?: return
+		try {
+			potencia.add(LoudnessEnhancer(s.audioSessionId).apply { setTargetGain(ganancia); enabled = true })
+		} catch (e: Exception) {}
+	}
+
+	private fun golpe(c: Context, id: Int): Long {
+		try {
+			val ex = MediaExtractor()
+			c.resources.openRawResourceFd(id).use { ex.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+			val formato = ex.getTrackFormat(0)
+			ex.selectTrack(0)
+			val dec = MediaCodec.createDecoderByType(formato.getString(MediaFormat.KEY_MIME)!!)
+			dec.configure(formato, null, null, 0)
+			dec.start()
+			val picos = HashMap<Long, Int>()
+			val info = MediaCodec.BufferInfo()
+			var fin = false
+			var vueltas = 0
+			while (vueltas++ < 20000) {
+				if (!fin) {
+					val i = dec.dequeueInputBuffer(5000L)
+					if (i >= 0) {
+						val n = ex.readSampleData(dec.getInputBuffer(i)!!, 0)
+						if (n < 0) {
+							dec.queueInputBuffer(i, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+							fin = true
+						} else {
+							dec.queueInputBuffer(i, 0, n, ex.sampleTime, 0)
+							ex.advance()
+						}
+					}
+				}
+				val o = dec.dequeueOutputBuffer(info, 5000L)
+				if (o >= 0) {
+					val b = dec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder()).asShortBuffer()
+					var m = 0
+					while (b.hasRemaining()) m = maxOf(m, abs(b.get().toInt()))
+					val k = info.presentationTimeUs / 50000L
+					picos[k] = maxOf(picos[k] ?: 0, m)
+					dec.releaseOutputBuffer(o, false)
+					if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
+				}
+			}
+			dec.release()
+			ex.release()
+			val mejor = picos.keys.filter { it >= 14L }.maxByOrNull { k -> picos[k]!! - ((picos[k - 1] ?: 0) + (picos[k - 2] ?: 0) + (picos[k - 3] ?: 0)) / 3 }
+			return if (mejor == null) 1500L else mejor * 50L
+		} catch (e: Exception) {
+			return 1500L
+		}
+	}
+
 	private fun parar() {
+		for (e in potencia) e.release()
+		potencia.clear()
 		show.removeCallbacksAndMessages(null)
 		for (s in sonidos.values) s.release()
 		sonidos.clear()
@@ -106,12 +177,12 @@ object Fuegos {
 	}
 
 	private fun ambiente() {
-		vista?.explotar(Random.nextFloat(), 0.1f + Random.nextFloat() * 0.45f, 4)
-		despues(900L) { ambiente() }
+		for (i in 0 until 4) vista?.explotar(Random.nextFloat(), 0.08f + Random.nextFloat() * 0.6f, if (i == 0) 2 else 4)
+		despues(700L) { ambiente() }
 	}
 
 	private fun turno(n: Int) {
-		for (s in listOf("salida", "grande", "cascada", "medianas", "chispas", "cinco")) {
+		for (s in listOf("salida", "grande", "cascada2", "cascada", "medianas", "chispas", "cinco")) {
 			sonidos[s]?.let { if (it.isPlaying) it.pause() }
 		}
 		var largo = 10000L
@@ -124,8 +195,8 @@ object Fuegos {
 			}
 			1 -> {
 				largo = dura("cascada", 5000L, 14000L)
-				sonar("cascada")
-				for (i in 0 until ((largo - 2000L) / 1500L).toInt()) despues(i * 1500L) { vista?.cohete(0.2f + Random.nextFloat() * 0.6f, 0.2f, 900L, 1) }
+				sonar("cascada"); sonar("cascada2")
+				for (i in 0 until ((largo - 2000L) / 1500L).toInt()) despues(i * 1500L) { vista?.cohete(0.28f, 0.2f, 900L, 1); vista?.cohete(0.72f, 0.25f, 900L, 1) }
 			}
 			2 -> {
 				largo = dura("medianas", 5000L, 14000L)
@@ -135,7 +206,7 @@ object Fuegos {
 			3 -> {
 				largo = dura("chispas", 5000L, 12000L)
 				sonar("chispas")
-				vista?.cohete(0.5f, 0.28f, 1500L, 3)
+				val espera = golpeChispas.coerceIn(500L, 9000L); largo = maxOf(largo, espera + 2500L); vista?.cohete(0.5f, 0.28f, espera, 3)
 			}
 			else -> {
 				largo = 7000L
@@ -162,15 +233,15 @@ private class Cielo(context: Context) : View(context) {
 	}
 
 	fun explotar(fx: Float, fy: Float, tipo: Int) {
-		if (width == 0 || chispas.size > 900) return
-		val cuantas = intArrayOf(260, 110, 90, 200, 30)[tipo]
-		val radio = width * floatArrayOf(0.6f, 0.32f, 0.3f, 0.45f, 0.1f)[tipo]
+		if (width == 0 || chispas.size > 2500) return
+		val cuantas = intArrayOf(260, 110, 90, 360, 30)[tipo]
+		val radio = width * floatArrayOf(0.6f, 0.32f, 0.3f, 0.65f, 0.12f)[tipo]
 		val unico = colores[Random.nextInt(5)]
 		val ahora = SystemClock.uptimeMillis()
 		for (i in 0 until cuantas) {
 			val a = Random.nextFloat() * 6.2832f
 			val v = radio * 2f * (if (tipo == 0 && i % 2 == 0) 0.95f else sqrt(Random.nextFloat()))
-			val color = if (tipo == 1) 0xFFFFC34D.toInt() else if (tipo == 0 || tipo == 3) colores[i % 6] else unico
+			val color = if (tipo == 1) 0xFFFFC34D.toInt() else if (tipo == 3) colores[i % 3] else if (tipo == 0) colores[i % 6] else unico
 			val vida = if (tipo == 1) 3.2f else if (tipo == 4) 0.9f else 1.5f + Random.nextFloat() * 0.8f
 			chispas.add(Chispa(fx * width, fy * height, cos(a) * v, sin(a) * v, ahora, vida, color,
 				(if (tipo == 1) 90f else 30f) * dp, if (tipo == 1) 0.35f else 0.07f))
@@ -196,7 +267,7 @@ private class Cielo(context: Context) : View(context) {
 			p.strokeWidth = 4f * dp
 			canvas.drawLine(x, y, x, y + 40f * dp * (1f - k), p)
 			p.strokeWidth = 2f * dp
-			for (j in 0 until if (c.tipo == 3) 18 else 4) {
+			for (j in 0 until if (c.tipo == 3) 70 else 4) {
 				canvas.drawPoint(x + (Random.nextFloat() - 0.5f) * 24f * dp, y + Random.nextFloat() * 60f * dp, p)
 			}
 		}
