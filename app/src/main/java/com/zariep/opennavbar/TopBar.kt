@@ -400,6 +400,19 @@ fun android.app.Activity.topBarDialog() {
 	interruptor("Pecera arriba", "pecera_top", false)
 	interruptor("Pecera abajo", "pecera_bottom", false)
 	deslizador("Altura de saltos y burbujas", "pecera_altura", 10, 200, 60)
+	val tipos = arrayOf("Mezclados", "Payaso", "Cirujano azul", "Pez ángel", "Pez mariposa", "Pez globo", "Medusa luna", "Medusa neón", "Caballito de mar")
+	fun elegido() = (p.getInt("pecera_tipo", -1) + 1).coerceIn(0, tipos.size - 1)
+	val selector = boton("Peces: " + tipos[elegido()])
+	selector.setOnClickListener {
+		android.app.AlertDialog.Builder(act).setTitle("Elegí los peces")
+			.setSingleChoiceItems(tipos, elegido()) { dialogo, i ->
+				p.edit().putInt("pecera_tipo", i - 1).apply()
+				selector.text = "Peces: " + tipos[i]
+				dialogo.dismiss()
+			}.show()
+	}
+	deslizador("Cantidad de peces", "pecera_cantidad", 1, 20, 8)
+	deslizador("Cantidad de burbujas", "burbujas_cantidad", 0, 50, 14)
 
 	seccion("FUEGOS", 0xFFE040FB.toInt())
 	interruptor("Show de fuegos artificiales", "fuegos_on", false)

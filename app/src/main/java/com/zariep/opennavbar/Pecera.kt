@@ -118,12 +118,16 @@ private class Nado(context: Context, private val prefs: SharedPreferences, priva
 		val salto = barra / 2f + prefs.getInt("pecera_altura", 60) * d
 		val t = (ahora % 3600000L) / 1000f
 		burbujas(canvas, t, if (carga) w * nivel else w, medio, dir, salto, d)
-		if (peces) for (i in 0 until 8) pez(canvas, i, t, w, medio, dir, salto, d)
+		if (peces) {
+			val cantidad = prefs.getInt("pecera_cantidad", 8)
+			val elegido = prefs.getInt("pecera_tipo", -1)
+			for (i in 0 until cantidad) pez(canvas, i, if (elegido < 0) i % 8 else elegido, cantidad, t, w, medio, dir, salto, d)
+		}
 		postInvalidateDelayed(33L)
 	}
 
 	private fun burbujas(canvas: Canvas, t: Float, ancho: Float, medio: Float, dir: Float, salto: Float, d: Float) {
-		for (i in 0 until 14) {
+		for (i in 0 until prefs.getInt("burbujas_cantidad", 14)) {
 			val vida = 1.6f + i % 4 * 0.4f
 			val f = (t / vida + i * 0.137f) % 1f
 			val x = (i * 37 % 100) / 100f * ancho + sin(t * 3f + i) * 4f * d
@@ -147,18 +151,18 @@ private class Nado(context: Context, private val prefs: SharedPreferences, priva
 		}
 	}
 
-	private fun pez(canvas: Canvas, i: Int, t: Float, w: Float, medio: Float, dir: Float, salto: Float, d: Float) {
-		val medusa = i == 5 || i == 6
-		val vel = (if (medusa) 12f + i else 22f + (i * 13) % 40) * d
-		val x = (t * vel + i * w / 8f) % (w + 60f * d) - 30f * d
-		val ciclo = (t + i * 1.7f) % (6f + i)
-		var y = medio + sin(t * 2f + i) * barra * 0.12f
+	private fun pez(canvas: Canvas, i: Int, tipo: Int, cantidad: Int, t: Float, w: Float, medio: Float, dir: Float, salto: Float, d: Float) {
+		val medusa = tipo == 5 || tipo == 6
+		val vel = (if (medusa) 12f + i % 5 else 22f + (i * 13) % 40) * d
+		val x = (t * vel + i * w / cantidad) % (w + 60f * d) - 30f * d
+		val ciclo = (t + i * 1.7f) % (6f + i % 8)
+		var y = medio + sin(t * 2f + i) * barra * 0.14f
 		var giro = 0f
 		var k = 0f
 		if (ciclo < 1.6f) {
 			k = sin(PI.toFloat() * ciclo / 1.6f)
 			y += dir * k * salto
-			if (i < 4) giro = atan2(dir * cos(PI.toFloat() * ciclo / 1.6f) * PI.toFloat() / 1.6f * salto, vel) * 180f / PI.toFloat()
+			if (tipo < 4) giro = atan2(dir * cos(PI.toFloat() * ciclo / 1.6f) * PI.toFloat() / 1.6f * salto, vel) * 180f / PI.toFloat()
 		}
 		val mueve = sin(t * 12f + i) * 2f
 		canvas.save()
@@ -167,15 +171,8 @@ private class Nado(context: Context, private val prefs: SharedPreferences, priva
 		canvas.scale(d, d)
 		p.style = Paint.Style.FILL
 		p.strokeCap = Paint.Cap.ROUND
-		when (i) {
-			0 -> {
-				triangulo(canvas, -8f, 0f, -16f, -6f + mueve, -16f, 6f + mueve, 0xFFFF7A1A.toInt())
-				ovalo(canvas, -11f, -6.5f, 11f, 6.5f, 0xFFFF7A1A.toInt())
-				ovalo(canvas, 2.5f, -6f, 5.5f, 6f, Color.WHITE)
-				ovalo(canvas, -4f, -6.5f, -0.5f, 6.5f, Color.WHITE)
-				ovalo(canvas, -9f, -3.5f, -7f, 3.5f, Color.WHITE)
-				ojo(canvas, 7.5f, -1.5f)
-			}
+		when (tipo) {
+			0 -> payaso(canvas, mueve)
 			1 -> {
 				triangulo(canvas, -8f, 0f, -16f, -6f + mueve, -16f, 6f + mueve, 0xFFFFD600.toInt())
 				ovalo(canvas, -11f, -7f, 11f, 7f, 0xFF1565FF.toInt())
@@ -214,27 +211,142 @@ private class Nado(context: Context, private val prefs: SharedPreferences, priva
 				ovalo(canvas, -r * 0.7f, 0f, r * 0.7f, r * 0.9f, 0xFFFFF3C4.toInt())
 				ojo(canvas, r * 0.45f, -r * 0.3f)
 			}
-			5 -> medusa(canvas, t, 9f, 14f, 6, 0xB0FFB6E1.toInt())
-			6 -> medusa(canvas, t, 8f, 25f, 4, 0xD0B388FF.toInt())
-			else -> {
-				p.style = Paint.Style.STROKE
-				p.color = 0xFFFFA000.toInt()
-				p.strokeWidth = 5f
-				val cuerpo = Path()
-				cuerpo.moveTo(0f, -7f)
-				cuerpo.quadTo(8f, 0f, 0f, 6f)
-				cuerpo.quadTo(-5f, 11f, 0f, 13f)
-				canvas.drawPath(cuerpo, p)
-				p.strokeWidth = 2.5f
-				canvas.drawArc(-3f, 8f, 4f, 14f, 90f, -250f, false, p)
-				canvas.drawLine(1f, -9f, 10f, -7f, p)
-				triangulo(canvas, -1f, -3f, -7f, -1f + mueve * 0.5f, -1f, 4f, 0xFFFFD54F.toInt())
-				ovalo(canvas, -4f, -13f, 4f, -5f, 0xFFFFA000.toInt())
-				triangulo(canvas, -3f, -11f, -5f, -16f, 0f, -12f, 0xFFFFD54F.toInt())
-				ojo(canvas, 1f, -10f)
-			}
+			5 -> medusa(canvas, t + i, 0xFFFF80CB.toInt(), 0xFFFFE0F2.toInt())
+			6 -> medusa(canvas, t + i, 0xFF00E5FF.toInt(), 0xFFB2FFF9.toInt())
+			else -> caballito(canvas, t + i)
 		}
 		canvas.restore()
+	}
+
+	private fun forma(canvas: Canvas, camino: Path, color: Int) {
+		p.style = Paint.Style.FILL
+		p.color = color
+		canvas.drawPath(camino, p)
+		p.style = Paint.Style.STROKE
+		p.strokeWidth = 1f
+		p.color = 0xFF1A1A1A.toInt()
+		canvas.drawPath(camino, p)
+		p.style = Paint.Style.FILL
+	}
+
+	private fun payaso(canvas: Canvas, mueve: Float) {
+		val naranja = 0xFFFF6D00.toInt()
+		val cola = Path()
+		cola.moveTo(-9f, 0f)
+		cola.cubicTo(-13f, -9f + mueve, -19f, -7f + mueve, -17f, mueve)
+		cola.cubicTo(-19f, 7f + mueve, -13f, 9f + mueve, -9f, 0f)
+		forma(canvas, cola, naranja)
+		val aleta = Path()
+		aleta.moveTo(-6f, -6f)
+		aleta.cubicTo(-5f, -13f, 1f, -10f, 0f, -8f)
+		aleta.cubicTo(5f, -13f, 8f, -9f, 6f, -6f)
+		forma(canvas, aleta, naranja)
+		val cuerpo = Path()
+		cuerpo.moveTo(13f, 1f)
+		cuerpo.cubicTo(12f, -9f, -2f, -11f, -11f, -2f)
+		cuerpo.lineTo(-11f, 2f)
+		cuerpo.cubicTo(-2f, 11f, 12f, 9f, 13f, 1f)
+		forma(canvas, cuerpo, naranja)
+		canvas.save()
+		canvas.clipPath(cuerpo)
+		for ((centro, ancho) in listOf(5f to 3.4f, -2f to 4f, -9f to 2.4f)) {
+			val franja = Path()
+			franja.moveTo(centro - ancho / 2f, -12f)
+			franja.quadTo(centro + ancho, 0f, centro - ancho / 2f, 12f)
+			franja.lineTo(centro + ancho / 2f, 12f)
+			franja.quadTo(centro + ancho * 2f, 0f, centro + ancho / 2f, -12f)
+			franja.close()
+			forma(canvas, franja, Color.WHITE)
+		}
+		canvas.restore()
+		val pecho = Path()
+		pecho.moveTo(2f, 2f)
+		pecho.cubicTo(-6f, 1f + mueve, -5f, 10f + mueve, 1f, 6f)
+		pecho.close()
+		forma(canvas, pecho, 0xFFFF9100.toInt())
+		ovalo(canvas, 6f, -5f, 11f, 0f, Color.WHITE)
+		ovalo(canvas, 7.8f, -4f, 10.8f, -1f, Color.BLACK)
+		ovalo(canvas, 9.3f, -3.6f, 10.3f, -2.6f, Color.WHITE)
+	}
+
+	private fun medusa(canvas: Canvas, t: Float, color: Int, claro: Int) {
+		val pulso = sin(t * 3.5f)
+		val rx = 10f + pulso * 1.8f
+		val ry = 10f - pulso * 1.5f
+		p.style = Paint.Style.STROKE
+		for (j in 0 until 7) {
+			val inicio = -rx * 0.85f + j * rx * 1.7f / 6f
+			val brazo = j in 2..4
+			p.strokeWidth = if (brazo) 2.6f else 0.8f
+			p.color = if (brazo) claro else color
+			p.alpha = if (brazo) 170 else 220
+			val largo = if (brazo) 17f else 28f
+			val hilo = Path()
+			hilo.moveTo(inicio, 0f)
+			for (s in 1..10) hilo.lineTo(inicio * (1f - s * 0.03f) + sin(t * 4f - s * 0.7f + j) * s * 0.35f, s * largo / 10f)
+			canvas.drawPath(hilo, p)
+		}
+		p.style = Paint.Style.FILL
+		p.color = color
+		p.alpha = 45
+		canvas.drawCircle(0f, -ry * 0.4f, rx * 1.6f, p)
+		val campana = Path()
+		campana.moveTo(-rx, 0f)
+		campana.cubicTo(-rx, -ry * 1.5f, rx, -ry * 1.5f, rx, 0f)
+		for (j in 0 until 5) {
+			val desde = rx - j * rx * 0.4f
+			campana.quadTo(desde - rx * 0.2f, 3f, desde - rx * 0.4f, 0f)
+		}
+		campana.close()
+		p.color = Color.WHITE
+		p.shader = RadialGradient(0f, -ry * 0.6f, rx * 1.2f, claro, color, Shader.TileMode.CLAMP)
+		p.alpha = 205
+		canvas.drawPath(campana, p)
+		p.shader = null
+		p.color = 0xA0FFFFFF.toInt()
+		canvas.drawOval(-rx * 0.6f, -ry * 1.0f, -rx * 0.1f, -ry * 0.65f, p)
+		for (j in -1..1) canvas.drawCircle(j * rx * 0.35f, -ry * 0.3f, 1.3f, p)
+	}
+
+	private fun caballito(canvas: Canvas, t: Float) {
+		val cuerpo = 0xFFFFB300.toInt()
+		val borde = 0xFF8A4B00.toInt()
+		val puntos = ArrayList<Triple<Float, Float, Float>>()
+		fun curva(x0: Float, y0: Float, x1: Float, y1: Float, x2: Float, y2: Float, r0: Float, r1: Float) {
+			for (s in 0..12) {
+				val u = s / 12f
+				val v = 1f - u
+				puntos.add(Triple(v * v * x0 + 2f * v * u * x1 + u * u * x2, v * v * y0 + 2f * v * u * y1 + u * u * y2, r0 + (r1 - r0) * u))
+			}
+		}
+		curva(1f, -10f, -5f, -6f, 1f, -2f, 3f, 4f)
+		curva(1f, -2f, 8f, 3f, 0f, 7f, 4f, 2.8f)
+		curva(0f, 7f, -7f, 11f, -2f, 15f, 2.8f, 1.6f)
+		curva(-2f, 15f, 4f, 18f, 4f, 13f, 1.6f, 1f)
+		curva(4f, 13f, 3f, 10f, 0f, 12f, 1f, 0.6f)
+		val aleteo = sin(t * 16f) * 1.5f
+		val aleta = Path()
+		aleta.moveTo(-1f, -2f)
+		aleta.quadTo(-11f + aleteo, -3f, -7f + aleteo, 4f)
+		aleta.quadTo(-4f, 4f, 0f, 3f)
+		aleta.close()
+		forma(canvas, aleta, 0xC0FFE57F.toInt())
+		p.color = borde
+		for (q in puntos) canvas.drawCircle(q.first, q.second, q.third + 0.9f, p)
+		canvas.drawCircle(2f, -12f, 5f, p)
+		p.strokeWidth = 4.6f
+		canvas.drawLine(3f, -11f, 12f, -8f, p)
+		p.color = cuerpo
+		for (q in puntos) canvas.drawCircle(q.first, q.second, q.third, p)
+		canvas.drawCircle(2f, -12f, 4.1f, p)
+		p.strokeWidth = 2.8f
+		canvas.drawLine(3f, -11f, 12f, -8f, p)
+		p.strokeWidth = 0.8f
+		p.color = borde
+		for (j in 0 until 6) canvas.drawLine(0f, -5f + j * 2.2f, 4f - j * 0.4f, -4f + j * 2.2f, p)
+		for (j in 0 until 3) triangulo(canvas, -2f + j * 2f, -16f + j * 0.3f, -3f + j * 2.5f, -21f + j, 0.5f + j * 2f, -16f + j * 0.3f, 0xFFFF6F00.toInt())
+		ovalo(canvas, 1.5f, -15f, 5.5f, -11f, Color.WHITE)
+		ovalo(canvas, 3f, -14f, 5f, -12f, Color.BLACK)
 	}
 
 	private fun ovalo(canvas: Canvas, a: Float, b: Float, c: Float, e: Float, color: Int) {
@@ -246,35 +358,16 @@ private class Nado(context: Context, private val prefs: SharedPreferences, priva
 	private fun triangulo(canvas: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float, color: Int) {
 		p.style = Paint.Style.FILL
 		p.color = color
-		val forma = Path()
-		forma.moveTo(x1, y1)
-		forma.lineTo(x2, y2)
-		forma.lineTo(x3, y3)
-		forma.close()
-		canvas.drawPath(forma, p)
+		val camino = Path()
+		camino.moveTo(x1, y1)
+		camino.lineTo(x2, y2)
+		camino.lineTo(x3, y3)
+		camino.close()
+		canvas.drawPath(camino, p)
 	}
 
 	private fun ojo(canvas: Canvas, x: Float, y: Float) {
 		ovalo(canvas, x - 2f, y - 2f, x + 2f, y + 2f, Color.WHITE)
 		ovalo(canvas, x - 0.6f, y - 1f, x + 1.4f, y + 1f, Color.BLACK)
-	}
-
-	private fun medusa(canvas: Canvas, t: Float, base: Float, largo: Float, tentaculos: Int, color: Int) {
-		val r = base * (1f + 0.15f * sin(t * 4f + base))
-		p.style = Paint.Style.STROKE
-		p.strokeWidth = 1.4f
-		p.color = color
-		for (j in 0 until tentaculos) {
-			val inicio = -r * 0.75f + j * r * 1.5f / (tentaculos - 1)
-			val hilo = Path()
-			hilo.moveTo(inicio, 0f)
-			for (s in 1..6) hilo.lineTo(inicio + sin(t * 5f - s * 0.9f + j) * 2.5f, s * largo / 6f)
-			canvas.drawPath(hilo, p)
-		}
-		p.style = Paint.Style.FILL
-		canvas.drawArc(-r, -r, r, r, 180f, 180f, true, p)
-		p.color = 0x90FFFFFF.toInt()
-		canvas.drawCircle(-r * 0.3f, -r * 0.45f, r * 0.18f, p)
-		canvas.drawCircle(r * 0.3f, -r * 0.45f, r * 0.18f, p)
 	}
 }
