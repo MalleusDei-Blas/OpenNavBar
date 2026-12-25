@@ -89,6 +89,9 @@ object Fuegos {
 				PixelFormat.TRANSLUCENT)
 			(c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, lp)
 			vista = v
+			v.visibility = View.INVISIBLE
+			enInicio = false
+			mirar()
 			for (n in nombres + "cascada2") {
 				val id = c.resources.getIdentifier("fw_" + n.removeSuffix("2"), "raw", c.packageName)
 				if (id != 0) MediaPlayer.create(c, id)?.let { sonidos[n] = it }
@@ -103,6 +106,38 @@ object Fuegos {
 		} catch (e: Exception) {
 			android.widget.Toast.makeText(c, "Error fuegos: $e", 1).show()
 		}
+	}
+
+	private var enInicio = false
+
+	private fun mirar() {
+		val v = vista ?: return
+		val s = ctx as? android.accessibilityservice.AccessibilityService
+		if (s != null) {
+			try {
+				val alto = s.resources.displayMetrics.heightPixels
+				val ventanas = s.windows
+				val cortina = ventanas.any { w ->
+					val r = Rect()
+					w.getBoundsInScreen(r)
+					w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM && r.height() > alto / 2
+				}
+				val app = ventanas.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+					.maxByOrNull { it.layer }?.root?.packageName?.toString()
+				if (app != null) {
+					val casa = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+					enInicio = s.packageManager.queryIntentActivities(casa, 0).any {
+						it.activityInfo.packageName == app && app != "com.android.settings"
+					}
+				}
+				val nuevo = if (enInicio && !cortina) View.VISIBLE else View.INVISIBLE
+				if (v.visibility != nuevo) {
+					v.visibility = nuevo
+					v.invalidate()
+				}
+			} catch (e: Exception) {}
+		}
+		despues(400L) { mirar() }
 	}
 
 	private fun parar() {
@@ -321,12 +356,13 @@ private class Cielo(context: Context) : View(context) {
 	}
 
 	fun cohete(x: Float, y: Float, dura: Long, tipo: Int) {
+		if (visibility != VISIBLE) return
 		if ((tipo == 1 || tipo == 5) && cohetes.count { it.tipo == 1 || it.tipo == 5 } >= 2) return
 		cohetes.add(Cohete(x, y, SystemClock.uptimeMillis(), dura, tipo))
 	}
 
 	fun explotar(fx: Float, fy: Float, tipo: Int) {
-		if (width == 0 || chispas.size > 1200) return
+		if (visibility != VISIBLE || width == 0 || chispas.size > 1200) return
 		val cuantas = intArrayOf(220, 60, 80, 300, 24, 60)[tipo]
 		val radio = width * floatArrayOf(0.6f, 0.32f, 0.3f, 0.65f, 0.12f, 0.36f)[tipo]
 		val unico = colores[Random.nextInt(5)]
