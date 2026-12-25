@@ -233,12 +233,12 @@ object Fuegos {
 				largo = una * 2 + 500L
 				for (vuelta in 0 until 2) {
 					val desde = vuelta * (una + 500L)
-					val clase = if (vuelta == 0) 1 else 5
 					despues(desde) { sonar("cascada"); sonar("cascada2") }
 					despues(desde + lista("cascada").first() + 600L) { sonar("destellos") }
-					for (g in lista("cascada")) {
-						cohete(0.28f, 0.2f, desde + g, clase)
-						cohete(0.72f, 0.25f, desde + g, clase)
+					lista("cascada").forEachIndexed { i, g ->
+						val paso = if (i % 8 < 5) i % 8 else 8 - i % 8
+						val x = if (vuelta == 0) 0.12f + paso * 0.19f else 0.88f - paso * 0.19f
+						cohete(x, 0.16f + (i % 3) * 0.08f, desde + g, 13)
 					}
 				}
 			}
@@ -476,6 +476,10 @@ private class Cielo(context: Context) : View(context) {
 
 	fun explotar(fx: Float, fy: Float, tipo: Int) {
 		if (visibility != VISIBLE || width == 0 || chispas.size > 1200) return
+		if (tipo == 13) {
+			sauce(fx * width, fy * height)
+			return
+		}
 		if (tipo >= 10) {
 			nueva(fx * width, fy * height, tipo)
 			return
@@ -528,6 +532,56 @@ private class Cielo(context: Context) : View(context) {
 		}
 	}
 
+	private fun sauce(x: Float, y: Float) {
+		val ahora = SystemClock.uptimeMillis()
+		val color = colores[Random.nextInt(5)]
+		efectos(x, y, width * 0.2f)
+		for (i in 0 until 70) {
+			val a = Random.nextFloat() * 6.2832f
+			val v = width * 0.55f * (0.4f + 0.6f * sqrt(Random.nextFloat()))
+			chispas.add(Chispa(x, y, cos(a) * v, sin(a) * v, ahora, 3.4f,
+				if (i % 6 == 0) Color.WHITE else color, 28f * dp, if (i % 3 == 0) 0.31f else 0.3f))
+		}
+	}
+
+	private fun posX(c: Chispa, t: Float) = c.x + c.vx * (1f - exp(-2f * t)) / 2f + 14f * dp * t * t
+
+	private fun posY(c: Chispa, t: Float) = c.y + c.vy * (1f - exp(-2f * t)) / 2f + c.cae * t * t
+
+	private fun dibujarSauce(canvas: Canvas, c: Chispa, t: Float) {
+		val vivo = (1f - t / c.vida).coerceIn(0f, 1f)
+		p.color = c.color
+		if (c.cola > 0.305f && t > 1.3f) {
+			val s = t - 1.3f
+			val x = posX(c, t)
+			val y = posY(c, t)
+			p.alpha = (255 * vivo).toInt()
+			p.strokeWidth = 1.5f * dp
+			for (j in 0 until 3) {
+				if (Random.nextInt(4) == 0) continue
+				val a = j * 2.094f + c.vx
+				val r = 30f * dp * (1f - exp(-3f * s))
+				val px = x + cos(a) * r
+				val py = y + sin(a) * r
+				canvas.drawLine(px - cos(a) * 5f * dp, py - sin(a) * 5f * dp, px, py, p)
+				canvas.drawCircle(px, py, 1.8f * dp, p)
+			}
+			return
+		}
+		val antes = maxOf(0f, t - c.cola)
+		val medio = (antes + t) / 2f
+		p.strokeWidth = 1.5f * dp
+		p.alpha = (110 * vivo).toInt()
+		canvas.drawLine(posX(c, antes), posY(c, antes), posX(c, medio), posY(c, medio), p)
+		p.strokeWidth = 3f * dp
+		p.alpha = (255 * vivo).toInt()
+		canvas.drawLine(posX(c, medio), posY(c, medio), posX(c, t), posY(c, t), p)
+		if (t < 0.25f || (t > 1f && Random.nextInt(9) == 0)) {
+			p.color = Color.WHITE
+			canvas.drawCircle(posX(c, t), posY(c, t), 2.5f * dp, p)
+		}
+	}
+
 	override fun onDraw(canvas: Canvas) {
 		val ahora = SystemClock.uptimeMillis()
 		p.strokeCap = Paint.Cap.ROUND
@@ -571,6 +625,10 @@ private class Cielo(context: Context) : View(context) {
 		chispas.removeAll { (ahora - it.nace) / 1000f > it.vida }
 		for (c in chispas) {
 			val t = (ahora - c.nace) / 1000f
+			if (c.vida == 3.4f) {
+				dibujarSauce(canvas, c, t)
+				continue
+			}
 			val antes = maxOf(0f, t - c.cola)
 			val f = (1f - exp(-2f * t)) / 2f
 			val g = (1f - exp(-2f * antes)) / 2f
