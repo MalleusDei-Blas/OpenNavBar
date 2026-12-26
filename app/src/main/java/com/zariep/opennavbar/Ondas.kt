@@ -2,10 +2,7 @@ package com.zariep.opennavbar
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.PixelFormat
+import android.graphics.*
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -27,11 +24,19 @@ object Ondas {
 	fun activo(prefs: SharedPreferences) = prefs.getBoolean("ondas_on",
 		prefs.getBoolean("ondas_abajo", false) || prefs.getBoolean("ondas_arriba", false))
 
+	fun colores(prefs: SharedPreferences): MutableList<Int> {
+		val lista = ArrayList<Int>()
+		for (s in (prefs.getString("ondas_colores", "#2AE8DE,#E4E4E4,#D000D0") ?: "").split(",")) {
+			try { lista.add(Color.parseColor(s)) } catch (e: Exception) {}
+		}
+		if (lista.isEmpty()) lista.add(0xFF2AE8DE.toInt())
+		return lista
+	}
+
 	fun start(c: Context) {
 		quitar()
 		ctx = c
-		val prefs = PreferenceManager.getDefaultSharedPreferences(c)
-		prefs.registerOnSharedPreferenceChangeListener(listener)
+		PreferenceManager.getDefaultSharedPreferences(c).registerOnSharedPreferenceChangeListener(listener)
 		principal.post { revisar() }
 	}
 
@@ -43,8 +48,7 @@ object Ondas {
 
 	private fun revisar() {
 		val c = ctx ?: return
-		val prefs = PreferenceManager.getDefaultSharedPreferences(c)
-		if (!activo(prefs)) {
+		if (!activo(PreferenceManager.getDefaultSharedPreferences(c))) {
 			quitar()
 			return
 		}
@@ -69,61 +73,126 @@ object Ondas {
 }
 
 private class VistaOndas(context: Context) : View(context) {
-	private val puntos = 25
-	private val alturas = Array(3) { FloatArray(puntos) }
-	private val colores = intArrayOf(0xFF2AE8DE.toInt(), 0xFFD000D0.toInt(), 0xFFF2F6FF.toInt())
+	private val puntos = 33
+	private val alturas = Array(6) { FloatArray(puntos) }
 	private val p = Paint(Paint.ANTI_ALIAS_FLAG)
 	private val camino = Path()
+	private val marco = RectF()
+	private val giro = Matrix()
+	private var fase = 0f
 
 	override fun onDraw(canvas: Canvas) {
-		val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-		val pantalla = (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
-		if (!pantalla) {
+		if (!(context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive) {
 			postInvalidateDelayed(1000L)
 			return
 		}
+		val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+		val d = resources.displayMetrics.density
 		AudioLevels.poll(context.applicationContext)
-		val alto = (10f + prefs.getInt("ondas_grosor", 5) * 4.8f) * resources.displayMetrics.density
+		val colores = Ondas.colores(prefs)
+		val capas = minOf(6, maxOf(3, colores.size))
 		val rapidez = 0.12f + prefs.getInt("ondas_velocidad", 5) * 0.066f
+		val alto = (10f + prefs.getInt("ondas_grosor", 5) * 4.8f) * d
+		val parte = 0.4f + prefs.getInt("ondas_extender", 10) * 0.06f
 		var fuerza = 0f
-		for (capa in 0 until 3) {
+		var media = 0f
+		for (capa in 0 until capas) {
 			for (i in 0 until puntos) {
 				val u = i / (puntos - 1f)
-				val lejos = abs(u - 0.5f + (capa - 1) * 0.06f) * 2f
-				val banda = (lejos * (AudioLevels.BANDS - 4)).toInt() + capa
-				val borde = sin(PI.toFloat() * u)
-				val meta = AudioLevels.levels[banda.coerceIn(0, AudioLevels.BANDS - 1)] * borde
+				val lejos = abs(u - 0.5f + (capa - 1) * 0.05f) * 2f
+				val banda = (lejos * (AudioLevels.BANDS - 7)).toInt() + capa
+				val meta = AudioLevels.levels[banda.coerceIn(0, AudioLevels.BANDS - 1)] * sin(PI.toFloat() * u)
 				alturas[capa][i] += (meta - alturas[capa][i]) * rapidez
 				if (alturas[capa][i] > fuerza) fuerza = alturas[capa][i]
+				media += alturas[capa][i]
 			}
 		}
+		media /= capas * puntos
+		fase += 0.05f + rapidez * 0.25f
 		if (fuerza > 0.02f) {
-			if (prefs.getBoolean("ondas_abajo", false)) dibujar(canvas, height.toFloat(), -alto)
-			if (prefs.getBoolean("ondas_arriba", false)) dibujar(canvas, 0f, alto)
+			val estilo = prefs.getString("ondas_estilo", "flat") ?: "flat"
+			if (estilo == "side_lights") resplandor(canvas, colores, alto, parte, media)
+			else if (estilo == "around") alrededor(canvas, prefs, colores, media)
+			else {
+				// el segundo color va arriba de todos
+				val orden = (0 until capas).sortedBy { if (it == 1) 1 else 0 }
+				for (capa in orden) {
+					p.color = colores[capa % colores.size]
+					p.alpha = 215
+					if (estilo == "flat") {
+						if (prefs.getBoolean("ondas_abajo", false)) onda(canvas, capa, height.toFloat(), -alto, parte, false, false)
+						if (prefs.getBoolean("ondas_arriba", false)) onda(canvas, capa, 0f, alto, parte, false, false)
+					} else {
+						val aleteo = estilo == "side_flutter"
+						onda(canvas, capa, 0f, alto * 0.8f, parte, true, aleteo)
+						onda(canvas, capa, width.toFloat(), -alto * 0.8f, parte, true, aleteo)
+					}
+				}
+			}
 		}
 		postInvalidateDelayed(if (AudioLevels.idleFrames > 25) 250L else 33L)
 	}
 
-	private fun dibujar(canvas: Canvas, piso: Float, alto: Float) {
-		val extender = PreferenceManager.getDefaultSharedPreferences(context).getInt("ondas_extender", 10)
-		val ancho = width * (0.4f + extender * 0.06f)
-		val inicio = (width - ancho) / 2f
-		val paso = ancho / (puntos - 1f)
-		for (capa in 0 until 3) {
-			val h = alturas[capa]
-			val escala = if (capa == 2) 0.7f else 1f
-			camino.reset()
-			camino.moveTo(inicio, piso)
-			for (i in 1 until puntos - 1) {
-				val y = piso + alto * h[i] * escala
-				val siguiente = piso + alto * h[i + 1] * escala
-				camino.quadTo(inicio + i * paso, y, inicio + (i + 0.5f) * paso, (y + siguiente) / 2f)
-			}
-			camino.lineTo(inicio + ancho, piso)
-			camino.close()
-			p.color = colores[capa]
-			p.alpha = if (capa == 2) 235 else 210
-			canvas.drawPath(camino, p)
+	private fun onda(canvas: Canvas, capa: Int, piso: Float, alto: Float, parte: Float, costado: Boolean, aleteo: Boolean) {
+		val total = if (costado) height.toFloat() else width.toFloat()
+		val largo = total * parte
+		val inicio = (total - largo) / 2f
+		val paso = largo / (puntos - 1f)
+		val h = alturas[capa]
+		fun a(i: Int): Float {
+			var v = h[i]
+			if (aleteo) v = v * (0.6f + 0.4f * sin(i * 1.1f + fase + capa * 2f)) + 0.08f * sin(PI.toFloat() * i / (puntos - 1f))
+			return piso + alto * v
 		}
+		camino.reset()
+		if (costado) camino.moveTo(piso, inicio) else camino.moveTo(inicio, piso)
+		for (i in 1 until puntos - 1) {
+			val pos = inicio + i * paso
+			val medio = (a(i) + a(i + 1)) / 2f
+			if (costado) camino.quadTo(a(i), pos, medio, pos + paso / 2f)
+			else camino.quadTo(pos, a(i), pos + paso / 2f, medio)
+		}
+		if (costado) camino.lineTo(piso, inicio + largo) else camino.lineTo(inicio + largo, piso)
+		camino.close()
+		canvas.drawPath(camino, p)
+	}
+
+	private fun gama(colores: List<Int>): IntArray = (colores + colores[0]).toIntArray()
+
+	private fun resplandor(canvas: Canvas, colores: List<Int>, alto: Float, parte: Float, media: Float) {
+		val arriba = height * (1f - parte) / 2f
+		val abajo = height - arriba
+		val ancho = alto * (0.3f + media * 2.5f)
+		p.shader = LinearGradient(0f, arriba, 0f, abajo, gama(colores), null, Shader.TileMode.CLAMP)
+		p.alpha = (25 + media * 90).toInt().coerceIn(0, 90)
+		for (k in 1..7) {
+			val x = ancho * k / 7f
+			canvas.drawRoundRect(-x, arriba, x, abajo, x, x * 3f, p)
+			canvas.drawRoundRect(width - x, arriba, width + x, abajo, x, x * 3f, p)
+		}
+		p.shader = null
+	}
+
+	private fun alrededor(canvas: Canvas, prefs: SharedPreferences, colores: List<Int>, media: Float) {
+		val d = resources.displayMetrics.density
+		val sup = prefs.getInt("borde_sup", 0) * 0.8f * d
+		val inf = prefs.getInt("borde_inf", 0) * 0.8f * d
+		val izq = prefs.getInt("borde_ini", 0) * 0.8f * d
+		val der = prefs.getInt("borde_fin", 0) * 0.8f * d
+		val radio = prefs.getInt("borde_radio", 30) * d
+		val linea = (2f + prefs.getInt("borde_ancho", 3)) * d * (0.6f + media * 2f)
+		marco.set(izq + linea / 2f, sup + linea / 2f, width - der - linea / 2f, height - inf - linea / 2f)
+		val barrido = SweepGradient(marco.centerX(), marco.centerY(), gama(colores), null)
+		giro.setRotate(fase * 40f % 360f, marco.centerX(), marco.centerY())
+		barrido.setLocalMatrix(giro)
+		p.shader = barrido
+		p.style = Paint.Style.STROKE
+		for ((grosor, alfa) in listOf(3.5f to 35, 2f to 80, 1f to 255)) {
+			p.strokeWidth = linea * grosor
+			p.alpha = alfa
+			canvas.drawRoundRect(marco, radio, radio, p)
+		}
+		p.style = Paint.Style.FILL
+		p.shader = null
 	}
 }
