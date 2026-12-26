@@ -33,6 +33,31 @@ object Ondas {
 		return lista
 	}
 
+	private var prueba: View? = null
+
+	fun probarMarco(si: Boolean) {
+		val c = ctx ?: return
+		val wm = c.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+		try {
+			if (si && prueba == null) {
+				val v = Marco(c)
+				val lp = WindowManager.LayoutParams(
+					WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+					WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+					WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+						WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+					PixelFormat.TRANSLUCENT)
+				wm.addView(v, lp)
+				prueba = v
+			} else if (!si) {
+				prueba?.let { wm.removeView(it) }
+				prueba = null
+			}
+		} catch (e: Exception) {
+			android.widget.Toast.makeText(c, "Error borde: $e", 1).show()
+		}
+	}
+
 	fun start(c: Context) {
 		quitar()
 		ctx = c

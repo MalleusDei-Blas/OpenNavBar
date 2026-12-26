@@ -410,7 +410,7 @@ private fun AnimatedBackgroundActivity.pantallaColor(alCerrar: () -> Unit) {
 	dialogo.setOnDismissListener { alCerrar() }
 }
 
-private class Marco(context: Context) : View(context) {
+class Marco(context: Context) : View(context) {
 	private val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
 	override fun onDraw(canvas: Canvas) {
@@ -502,7 +502,7 @@ private fun AnimatedBackgroundActivity.pantallaBordes() {
 	val scroll = ScrollView(this)
 	scroll.addView(caja)
 	raiz.addView(scroll, FrameLayout.LayoutParams(-1, -1))
-	raiz.addView(Marco(this), FrameLayout.LayoutParams(-1, -1))
+	raiz.viewTreeObserver.addOnWindowFocusChangeListener { Ondas.probarMarco(it) }
 	val dialogo = pantallaCompleta(raiz, 0xFF009688.toInt())
 	atras.setOnClickListener { dialogo.dismiss() }
 }
