@@ -35,19 +35,26 @@ object Ondas {
 
 	private var prueba: View? = null
 
+	private fun capaCompleta(): WindowManager.LayoutParams {
+		val lp = WindowManager.LayoutParams(
+			WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+			WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+			WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+				WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+			PixelFormat.TRANSLUCENT)
+		if (android.os.Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode =
+			WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+		if (android.os.Build.VERSION.SDK_INT >= 30) lp.fitInsetsTypes = 0
+		return lp
+	}
+
 	fun probarMarco(si: Boolean) {
 		val c = ctx ?: return
 		val wm = c.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 		try {
 			if (si && prueba == null) {
 				val v = Marco(c)
-				val lp = WindowManager.LayoutParams(
-					WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
-					WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-					WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-						WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-					PixelFormat.TRANSLUCENT)
-				wm.addView(v, lp)
+				wm.addView(v, capaCompleta())
 				prueba = v
 			} else if (!si) {
 				prueba?.let { wm.removeView(it) }
@@ -83,13 +90,7 @@ object Ondas {
 		}
 		try {
 			val v = VistaOndas(c)
-			val lp = WindowManager.LayoutParams(
-				WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
-				WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-				WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-					WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-				PixelFormat.TRANSLUCENT)
-			(c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, lp)
+			(c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, capaCompleta())
 			vista = v
 		} catch (e: Exception) {
 			android.widget.Toast.makeText(c, "Error ondas: $e", 1).show()
@@ -105,6 +106,7 @@ private class VistaOndas(context: Context) : View(context) {
 	private val marco = RectF()
 	private val giro = Matrix()
 	private var fase = 0f
+	private val picos = FloatArray(3) { 0.25f }
 
 	override fun onDraw(canvas: Canvas) {
 		if (!(context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive) {
@@ -121,18 +123,36 @@ private class VistaOndas(context: Context) : View(context) {
 		val parte = 0.4f + prefs.getInt("ondas_extender", 10) * 0.06f
 		var fuerza = 0f
 		var media = 0f
+		val grupos = arrayOf(0 to 6, 6 to 14, 14 to AudioLevels.BANDS)
+		for (g in 0 until 3) {
+			var m = 0f
+			for (k in grupos[g].first until grupos[g].second) if (AudioLevels.levels[k] > m) m = AudioLevels.levels[k]
+			picos[g] = maxOf(m, picos[g] * 0.995f, 0.25f)
+		}
 		for (capa in 0 until capas) {
+			val g = capa % 3
+			val (desde, hasta) = grupos[g]
+			val centro = 0.22f + g * 0.28f + (capa / 3) * 0.1f
 			for (i in 0 until puntos) {
 				val u = i / (puntos - 1f)
-				val lejos = abs(u - 0.5f + (capa - 1) * 0.05f) * 2f
-				val banda = (lejos * (AudioLevels.BANDS - 7)).toInt() + capa
-				val meta = AudioLevels.levels[banda.coerceIn(0, AudioLevels.BANDS - 1)] * sin(PI.toFloat() * u)
-				alturas[capa][i] += (meta - alturas[capa][i]) * rapidez
+				val t = (u - centro) / 0.52f + 0.5f
+				var meta = 0f
+				if (t > 0f && t < 1f) {
+					val pos = desde + t * (hasta - desde - 1)
+					val k = pos.toInt().coerceIn(desde, hasta - 1)
+					val k2 = minOf(k + 1, hasta - 1)
+					val nivel = AudioLevels.levels[k] + (AudioLevels.levels[k2] - AudioLevels.levels[k]) * (pos - k)
+					val x = (nivel / picos[g]).coerceIn(0f, 1f)
+					val campana = sin(PI.toFloat() * t)
+					meta = x * x * campana * campana
+				}
+				val paso = if (meta > alturas[capa][i]) 0.55f + rapidez * 0.45f else rapidez * 0.55f
+				alturas[capa][i] += (meta - alturas[capa][i]) * paso.coerceAtMost(1f)
 				if (alturas[capa][i] > fuerza) fuerza = alturas[capa][i]
 				media += alturas[capa][i]
 			}
 		}
-		media /= capas * puntos
+		media = (media / (capas * puntos) * 2.5f).coerceAtMost(1f)
 		fase += 0.05f + rapidez * 0.25f
 		if (fuerza > 0.02f) {
 			val estilo = prefs.getString("ondas_estilo", "flat") ?: "flat"
@@ -178,8 +198,26 @@ private class VistaOndas(context: Context) : View(context) {
 			else camino.quadTo(pos, a(i), pos + paso / 2f, medio)
 		}
 		if (costado) camino.lineTo(piso, inicio + largo) else camino.lineTo(inicio + largo, piso)
-		camino.close()
+		val color = p.color or 0xFF000000.toInt()
+		val suave = color and 0x00FFFFFF
+		val cresta = piso + alto
+		p.shader = if (costado) LinearGradient(piso, 0f, cresta, 0f, color, suave or 0x30000000, Shader.TileMode.CLAMP)
+			else LinearGradient(0f, piso, 0f, cresta, color, suave or 0x30000000, Shader.TileMode.CLAMP)
+		p.alpha = 200
 		canvas.drawPath(camino, p)
+		p.shader = null
+		p.style = Paint.Style.STROKE
+		val d = resources.displayMetrics.density
+		for ((grosor, alfa) in listOf(9f to 30, 4.5f to 70, 1.8f to 255)) {
+			p.color = color
+			p.alpha = alfa
+			p.strokeWidth = grosor * d
+			canvas.drawPath(camino, p)
+		}
+		p.color = 0xB4FFFFFF.toInt()
+		p.strokeWidth = 0.7f * d
+		canvas.drawPath(camino, p)
+		p.style = Paint.Style.FILL
 	}
 
 	private fun gama(colores: List<Int>): IntArray = (colores + colores[0]).toIntArray()

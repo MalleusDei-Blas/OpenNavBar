@@ -259,6 +259,19 @@ private class RuedaPuntos(context: Context) : View(context) {
 		p.style = Paint.Style.FILL
 	}
 
+	private var ultimoToque = 0L
+
+	private fun toque() {
+		val ya = android.os.SystemClock.uptimeMillis()
+		if (ya - ultimoToque < 45L) return
+		ultimoToque = ya
+		(context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager)
+			.playSoundEffect(android.media.AudioManager.FX_KEY_CLICK, 1f)
+		val v = context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
+		if (android.os.Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(18L, 140))
+		else @Suppress("DEPRECATION") v.vibrate(18L)
+	}
+
 	override fun onTouchEvent(e: MotionEvent): Boolean {
 		parent.requestDisallowInterceptTouchEvent(true)
 		if (e.action == MotionEvent.ACTION_DOWN || e.action == MotionEvent.ACTION_MOVE) {
@@ -272,7 +285,7 @@ private class RuedaPuntos(context: Context) : View(context) {
 			hsv[1] = (hypot(dx, dy) / (minOf(cx, cy) * 0.92f)).coerceIn(0f, 1f)
 			val color = Color.HSVToColor(hsv)
 			if (color != antes) {
-				performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+				toque()
 				alElegir?.invoke(color)
 				invalidate()
 			}
@@ -505,4 +518,5 @@ private fun AnimatedBackgroundActivity.pantallaBordes() {
 	raiz.viewTreeObserver.addOnWindowFocusChangeListener { Ondas.probarMarco(it) }
 	val dialogo = pantallaCompleta(raiz, 0xFF009688.toInt())
 	atras.setOnClickListener { dialogo.dismiss() }
+	dialogo.setOnDismissListener { Ondas.probarMarco(false) }
 }
