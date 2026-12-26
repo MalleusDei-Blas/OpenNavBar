@@ -193,6 +193,7 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
             1 -> {
                 hero("ECUALIZADOR", "Se mueve con la música. Necesita el permiso de audio.")
                 switch("equalizer_enabled")
+                addOndas(content)
                 heading("ESTILO")
                 val current = prefs.getString("equalizer_style", "bars")
                 listOf("bars" to "CLASSIC BARS", "circular" to "CIRCULAR", "wave" to "WAVEFORM", "particles" to "PARTÍCULAS")
@@ -213,7 +214,6 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
                 heading("COLORES DORADO")
                 colorButton("RAYOS", "gold_ray_color", 0xFFFFC34D.toInt())
                 colorButton("HORA DORADA", "gold_time_color", 0xFFFFC34D.toInt())
-                addOndas(content)
                 heading("COLOR ECUALIZADOR")
                 colorButton("HORA DEL ECUALIZADOR", "eq_time_color", Color.WHITE)
                 heading("COLOR CIELO")

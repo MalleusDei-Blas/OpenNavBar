@@ -28,23 +28,34 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 private const val VERDE = 0xFF7ED321.toInt()
-private const val GRIS = 0xFF272833.toInt()
+private const val GRIS = 0xFFFFE135.toInt()
+private val comicfuente = android.graphics.Typeface.create("casual", android.graphics.Typeface.BOLD)
 
 private fun AnimatedBackgroundActivity.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
 private fun AnimatedBackgroundActivity.pastilla(texto: String) = TextView(this).apply {
 	text = texto
-	textSize = 14f
+	textSize = 15f
+	typeface = comicfuente
 	gravity = Gravity.CENTER
-	setPadding(dp(18), dp(12), dp(18), dp(12))
+	setPadding(dp(18), dp(12), dp(22), dp(16))
 }
 
 private fun AnimatedBackgroundActivity.pintar(t: TextView, fondo: Int, letra: Int) {
-	t.background = GradientDrawable().apply {
-		setColor(fondo)
-		cornerRadius = dp(30).toFloat()
+	val sombra = GradientDrawable().apply {
+		setColor(Color.BLACK)
+		cornerRadius = dp(14).toFloat()
 	}
-	t.setTextColor(letra)
+	val cara = GradientDrawable().apply {
+		setColor(fondo)
+		cornerRadius = dp(14).toFloat()
+		setStroke(dp(3), Color.BLACK)
+	}
+	t.background = android.graphics.drawable.LayerDrawable(arrayOf(sombra, cara)).apply {
+		setLayerInset(0, dp(4), dp(4), 0, 0)
+		setLayerInset(1, 0, 0, dp(4), dp(4))
+	}
+	t.setTextColor(Color.BLACK)
 }
 
 private fun AnimatedBackgroundActivity.circulo(color: Int, elegido: Boolean) = View(this).apply {
@@ -97,7 +108,10 @@ fun AnimatedBackgroundActivity.addOndas(root: LinearLayout) {
 	for ((clave, nombre) in estilos) {
 		root.addView(TextView(this).apply {
 			text = nombre
-			textSize = 28f
+			textSize = 30f
+			typeface = comicfuente
+			setTextColor(GRIS)
+			setShadowLayer(2f, dp(3).toFloat(), dp(3).toFloat(), Color.BLACK)
 			gravity = Gravity.END
 			setPadding(0, dp(14), dp(16), dp(6))
 		})
@@ -136,7 +150,8 @@ private fun AnimatedBackgroundActivity.panelOndas(estilo: String) {
 		orientation = LinearLayout.VERTICAL
 		setPadding(dp(14), dp(8), dp(14), dp(18))
 		background = GradientDrawable().apply {
-			setColor(0xFF15141A.toInt())
+			setColor(0xFFFFF4D6.toInt())
+			setStroke(dp(4), Color.BLACK)
 			cornerRadius = dp(16).toFloat()
 		}
 	}
@@ -153,7 +168,7 @@ private fun AnimatedBackgroundActivity.panelOndas(estilo: String) {
 	fun mostrar(i: Int) {
 		actual = i
 		for (j in 0 until titulos.size) {
-			titulos[j].setTextColor(if (j == i) Color.WHITE else 0xFFAAAAAA.toInt())
+			titulos[j].setTextColor(if (j == i) Color.BLACK else 0xFF777777.toInt())
 			rayas[j].setBackgroundColor(if (j == i) VERDE else Color.TRANSPARENT)
 		}
 		cuerpo.removeAllViews()
@@ -163,7 +178,7 @@ private fun AnimatedBackgroundActivity.panelOndas(estilo: String) {
 		if (i == 0 && estilo != "flat") {
 			cuerpo.addView(TextView(this).apply {
 				text = if (estilo == "around") "Alrededor de toda la pantalla" else "En los costados"
-				setTextColor(Color.WHITE)
+				setTextColor(Color.BLACK)
 				gravity = Gravity.CENTER
 			})
 		}
@@ -173,7 +188,7 @@ private fun AnimatedBackgroundActivity.panelOndas(estilo: String) {
 				val b = pastilla(texto)
 				fun color() {
 					val si = prefs.getBoolean(clave, false)
-					pintar(b, if (si) Color.WHITE else GRIS, if (si) Color.BLACK else Color.WHITE)
+					pintar(b, if (si) VERDE else GRIS, if (si) Color.BLACK else Color.WHITE)
 				}
 				color()
 				b.setOnClickListener {
@@ -448,7 +463,7 @@ private fun AnimatedBackgroundActivity.pantallaBordes() {
 	val raiz = FrameLayout(this)
 	val caja = LinearLayout(this).apply {
 		orientation = LinearLayout.VERTICAL
-		setPadding(dp(32), dp(28), dp(32), dp(28))
+		setPadding(dp(32), dp(56), dp(32), dp(56))
 	}
 	val atras = TextView(this).apply {
 		text = "\u2190"
@@ -515,8 +530,15 @@ private fun AnimatedBackgroundActivity.pantallaBordes() {
 	val scroll = ScrollView(this)
 	scroll.addView(caja)
 	raiz.addView(scroll, FrameLayout.LayoutParams(-1, -1))
-	raiz.viewTreeObserver.addOnWindowFocusChangeListener { Ondas.probarMarco(it) }
+	raiz.addView(Marco(this), FrameLayout.LayoutParams(-1, -1))
 	val dialogo = pantallaCompleta(raiz, 0xFF009688.toInt())
+	dialogo.window?.let { w ->
+		w.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+		val lp = w.attributes
+		if (android.os.Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode =
+			android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+		if (android.os.Build.VERSION.SDK_INT >= 30) lp.fitInsetsTypes = 0
+		w.attributes = lp
+	}
 	atras.setOnClickListener { dialogo.dismiss() }
-	dialogo.setOnDismissListener { Ondas.probarMarco(false) }
 }
