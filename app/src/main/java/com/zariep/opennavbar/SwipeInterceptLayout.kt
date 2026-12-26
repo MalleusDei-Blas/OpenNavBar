@@ -19,7 +19,7 @@ class SwipeInterceptLayout(context: Context, attrs: AttributeSet? = null) : Line
 	private var subiendo = false
 
 	private fun haciaArriba(ev: MotionEvent): Boolean {
-		if (orientation == VERTICAL || !androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).getBoolean("tiburones_on", false)) return false
+		if (orientation == VERTICAL || !androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).getBoolean("fuegos_dedo", true)) return false
 		val alto = startY - ev.rawY
 		return alto >= 24 * resources.displayMetrics.density && alto > abs(ev.rawX - startX) * 1.5f
 	}
@@ -64,7 +64,7 @@ class SwipeInterceptLayout(context: Context, attrs: AttributeSet? = null) : Line
 			MotionEvent.ACTION_UP -> if (subiendo) {
 				subiendo = false
 				swiping = false
-				Tiburones.tirar(startX)
+				Fuegos.tirar(startX)
 				return true
 			} else if (swiping) {
 				swiping = false

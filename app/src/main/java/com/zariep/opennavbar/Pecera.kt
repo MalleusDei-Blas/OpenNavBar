@@ -157,7 +157,6 @@ private class Nado(context: Context, private val prefs: SharedPreferences, priva
 	private fun pez(canvas: Canvas, i: Int, tipo: Int, cantidad: Int, t: Float, w: Float, medio: Float, dir: Float, salto: Float, d: Float) {
 		val medusa = tipo == 5 || tipo == 6
 		val vel = (if (medusa) 12f + i % 5 else 22f + (i * 13) % 40) * d
-		if (Tiburones.hay) huida += 1.2f * d
 		val x = (t * vel + i * w / cantidad + huida) % (w + 60f * d) - 30f * d
 		val ciclo = (t + i * 1.7f) % (6f + i % 8)
 		var y = medio + sin(t * 2f + i) * barra * 0.14f

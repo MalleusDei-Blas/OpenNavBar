@@ -67,6 +67,64 @@ object Fuegos {
 	private val potencia = ArrayList<LoudnessEnhancer>()
 	private val nombres = listOf("salida", "grande", "fondo", "silbidos", "cascada", "medianas", "chispas", "cinco", "petardos", "destellos", "peonia", "bolita", "cris_salida", "foto_salida", "foto_exp")
 
+	private var mano: Cielo? = null
+
+	private val quitarMano = Runnable {
+		val v = mano
+		if (v != null) {
+			try { (ctx?.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(v) } catch (e: Exception) {}
+			mano = null
+		}
+	}
+
+	fun tirar(dedoX: Float) {
+		val c = ctx ?: return
+		try {
+			var v = vista?.takeIf { it.visibility == View.VISIBLE } ?: mano
+			if (v == null) {
+				val nueva = Cielo(c)
+				val lp = WindowManager.LayoutParams(
+					WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+					WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+					WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+						WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+					PixelFormat.TRANSLUCENT)
+				(c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(nueva, lp)
+				mano = nueva
+				v = nueva
+			}
+			val x = (dedoX / c.resources.displayMetrics.widthPixels).coerceIn(0.1f, 0.9f)
+			v.cohete(x, 0.15f + Random.nextFloat() * 0.3f, 900L, listOf(14, 14, 0, 3, 11, 13).random())
+			tocar(c, "foto_salida", 0L, 900L)
+			tocar(c, "foto_exp", maxOf(0L, 900L - (principales["foto_exp"] ?: 0L)), 0L)
+			if (mano != null) {
+				principal.removeCallbacks(quitarMano)
+				principal.postDelayed(quitarMano, 8000L)
+			}
+		} catch (e: Exception) {
+			android.widget.Toast.makeText(c, "Error fuegos: $e", 1).show()
+		}
+	}
+
+	private fun tocar(c: Context, n: String, espera: Long, corte: Long) {
+		val id = c.resources.getIdentifier("fw_$n", "raw", c.packageName)
+		if (id == 0) return
+		principal.postDelayed({
+			MediaPlayer.create(c, id)?.let { m ->
+				var libre = false
+				val soltar = {
+					if (!libre) {
+						libre = true
+						m.release()
+					}
+				}
+				m.setOnCompletionListener { soltar() }
+				m.start()
+				if (corte > 0L) principal.postDelayed({ soltar() }, corte)
+			}
+		}, espera)
+	}
+
 	fun start(c: Context) {
 		parar()
 		ctx = c
