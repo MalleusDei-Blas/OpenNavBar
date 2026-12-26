@@ -21,8 +21,11 @@ object Ondas {
 	private var vista: View? = null
 	private val principal = Handler(Looper.getMainLooper())
 	private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, k ->
-		if (k == "ondas_abajo" || k == "ondas_arriba") principal.post { revisar() }
+		if (k != null && k.startsWith("ondas_")) principal.post { revisar() }
 	}
+
+	fun activo(prefs: SharedPreferences) = prefs.getBoolean("ondas_on",
+		prefs.getBoolean("ondas_abajo", false) || prefs.getBoolean("ondas_arriba", false))
 
 	fun start(c: Context) {
 		quitar()
@@ -41,7 +44,7 @@ object Ondas {
 	private fun revisar() {
 		val c = ctx ?: return
 		val prefs = PreferenceManager.getDefaultSharedPreferences(c)
-		if (!prefs.getBoolean("ondas_abajo", false) && !prefs.getBoolean("ondas_arriba", false)) {
+		if (!activo(prefs)) {
 			quitar()
 			return
 		}
@@ -80,7 +83,8 @@ private class VistaOndas(context: Context) : View(context) {
 			return
 		}
 		AudioLevels.poll(context.applicationContext)
-		val alto = 34f * resources.displayMetrics.density
+		val alto = (10f + prefs.getInt("ondas_grosor", 5) * 4.8f) * resources.displayMetrics.density
+		val rapidez = 0.12f + prefs.getInt("ondas_velocidad", 5) * 0.066f
 		var fuerza = 0f
 		for (capa in 0 until 3) {
 			for (i in 0 until puntos) {
@@ -89,7 +93,7 @@ private class VistaOndas(context: Context) : View(context) {
 				val banda = (lejos * (AudioLevels.BANDS - 4)).toInt() + capa
 				val borde = sin(PI.toFloat() * u)
 				val meta = AudioLevels.levels[banda.coerceIn(0, AudioLevels.BANDS - 1)] * borde
-				alturas[capa][i] += (meta - alturas[capa][i]) * 0.45f
+				alturas[capa][i] += (meta - alturas[capa][i]) * rapidez
 				if (alturas[capa][i] > fuerza) fuerza = alturas[capa][i]
 			}
 		}
@@ -101,18 +105,21 @@ private class VistaOndas(context: Context) : View(context) {
 	}
 
 	private fun dibujar(canvas: Canvas, piso: Float, alto: Float) {
-		val paso = width / (puntos - 1f)
+		val extender = PreferenceManager.getDefaultSharedPreferences(context).getInt("ondas_extender", 10)
+		val ancho = width * (0.4f + extender * 0.06f)
+		val inicio = (width - ancho) / 2f
+		val paso = ancho / (puntos - 1f)
 		for (capa in 0 until 3) {
 			val h = alturas[capa]
 			val escala = if (capa == 2) 0.7f else 1f
 			camino.reset()
-			camino.moveTo(0f, piso)
+			camino.moveTo(inicio, piso)
 			for (i in 1 until puntos - 1) {
 				val y = piso + alto * h[i] * escala
 				val siguiente = piso + alto * h[i + 1] * escala
-				camino.quadTo(i * paso, y, (i + 0.5f) * paso, (y + siguiente) / 2f)
+				camino.quadTo(inicio + i * paso, y, inicio + (i + 0.5f) * paso, (y + siguiente) / 2f)
 			}
-			camino.lineTo(width.toFloat(), piso)
+			camino.lineTo(inicio + ancho, piso)
 			camino.close()
 			p.color = colores[capa]
 			p.alpha = if (capa == 2) 235 else 210

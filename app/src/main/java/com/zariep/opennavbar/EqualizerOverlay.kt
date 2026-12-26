@@ -45,4 +45,5 @@ fun AnimatedBackgroundActivity.addEqualizerSwitch(root: LinearLayout) {
     root.addView(sw)
     root.addView(note)
     root.addView(spinner)
+    addOndas(root)
 }

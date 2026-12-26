@@ -414,8 +414,6 @@ fun android.app.Activity.topBarDialog() {
 	deslizador("Cantidad de peces", "pecera_cantidad", 1, 20, 8)
 	deslizador("Cantidad de burbujas", "burbujas_cantidad", 0, 50, 14)
 	interruptor("Fuegos artificiales (deslizá hacia arriba en la barra de abajo)", "fuegos_dedo", true)
-	interruptor("Ondas con la música abajo", "ondas_abajo", false)
-	interruptor("Ondas con la música arriba", "ondas_arriba", false)
 
 	seccion("FUEGOS", 0xFFE040FB.toInt())
 	interruptor("Show de fuegos artificiales", "fuegos_on", false)
