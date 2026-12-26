@@ -68,6 +68,7 @@ object Fuegos {
 	private val nombres = listOf("salida", "grande", "fondo", "silbidos", "cascada", "medianas", "chispas", "cinco", "petardos", "destellos", "peonia", "bolita", "cris_salida", "foto_salida", "foto_exp")
 
 	private var mano: Cielo? = null
+	private var ultimoDedo = 0
 
 	private val quitarMano = Runnable {
 		val v = mano
@@ -94,7 +95,7 @@ object Fuegos {
 				v = nueva
 			}
 			val x = (dedoX / c.resources.displayMetrics.widthPixels).coerceIn(0.1f, 0.9f)
-			v.cohete(x, 0.15f + Random.nextFloat() * 0.3f, 900L, listOf(14, 14, 0, 3, 11, 13).random())
+			v.cohete(x, 0.15f + Random.nextFloat() * 0.3f, 900L, listOf(14, 15, 16).filter { it != ultimoDedo }.random().also { ultimoDedo = it })
 			tocar(c, "foto_salida", 0L, 900L)
 			tocar(c, "foto_exp", maxOf(0L, 900L - (principales["foto_exp"] ?: 0L)), 0L)
 			if (mano != null) {
@@ -543,6 +544,14 @@ private class Cielo(context: Context) : View(context) {
 
 	fun explotar(fx: Float, fy: Float, tipo: Int) {
 		if (visibility != VISIBLE || width == 0 || chispas.size > 1200) return
+		if (tipo == 15) {
+			mariposa(fx * width, fy * height)
+			return
+		}
+		if (tipo == 16) {
+			flor(fx * width, fy * height)
+			return
+		}
 		if (tipo == 14) {
 			foto(fx * width, fy * height)
 			return
@@ -653,6 +662,106 @@ private class Cielo(context: Context) : View(context) {
 		canvas.drawCircle(x, y, 1.5f * dp, p)
 	}
 
+	private fun punto(x: Float, y: Float, px: Float, py: Float, color: Int, vida: Float, espera: Long) {
+		val r = width * 0.64f
+		chispas.add(Chispa(x, y, px * r, py * r, SystemClock.uptimeMillis() + espera, vida, color, 14f * dp, 0.12f))
+	}
+
+	private fun mariposa(x: Float, y: Float) {
+		val (fuera, dentro) = listOf(
+			0xFFFF2FA8.toInt() to 0xFF2FE6FF.toInt(),
+			0xFFFF8A1E.toInt() to 0xFFFFE94A.toInt(),
+			0xFF9B4DFF.toInt() to 0xFF4AFFB0.toInt()).random()
+		val oro = 0xFFFFD98A.toInt()
+		efectos(x, y, width * 0.2f)
+		fun ala(lado: Float, cx: Float, cy: Float, rx: Float, ry: Float, giro: Float, n: Int) {
+			for (capa in 0 until 3) {
+				val escala = floatArrayOf(1f, 0.62f, 0.25f)[capa]
+				val cuantos = maxOf(5, (n * escala).toInt())
+				for (i in 0 until cuantos) {
+					val a = i * 6.2832f / cuantos
+					val ex = cos(a) * rx * escala
+					val ey = sin(a) * ry * escala
+					val px = cx + ex * cos(giro) - ey * sin(giro)
+					val py = cy + ex * sin(giro) + ey * cos(giro)
+					punto(x, y, px * lado, py, if (capa == 0) fuera else if (capa == 1) dentro else Color.WHITE, 2.9f, capa * 120L)
+				}
+			}
+		}
+		for (lado in floatArrayOf(-1f, 1f)) {
+			ala(lado, 0.52f, -0.32f, 0.56f, 0.33f, -0.6f, 34)
+			ala(lado, 0.36f, 0.36f, 0.36f, 0.27f, 0.7f, 24)
+			for (i in 1..8) {
+				val k = i / 8f
+				punto(x, y, lado * 0.32f * k * k, -0.3f - 0.55f * k, oro, 2.9f, 150L)
+			}
+		}
+		for (i in 0 until 12) punto(x, y, 0f, -0.3f + i * 0.065f, oro, 2.9f, 0L)
+	}
+
+	private fun flor(x: Float, y: Float) {
+		val (petalo, interior) = listOf(
+			0xFFFF3D7F.toInt() to 0xFFFFC2DC.toInt(),
+			0xFF8E5BFF.toInt() to 0xFF8FE9FF.toInt(),
+			0xFFFF4A2A.toInt() to 0xFFFFD36B.toInt()).random()
+		efectos(x, y, width * 0.2f)
+		for (i in 0 until 34) {
+			val a = i * 2.39996f
+			val r = 0.2f * sqrt((i + 0.5f) / 34f)
+			punto(x, y, cos(a) * r, sin(a) * r, 0xFFFFD21E.toInt(), 3.1f, 0L)
+		}
+		for (k in 0 until 6) {
+			val base = k * 1.0472f
+			for (i in 0 until 11) {
+				val u = i / 10f
+				val a = base + 0.5236f + (u - 0.5f) * 0.8f
+				val r = 0.2f + 0.36f * sin(3.14159f * u)
+				punto(x, y, cos(a) * r, sin(a) * r, interior, 3.1f, 300L + k * 70L)
+			}
+			for (i in 0 until 19) {
+				val u = i / 18f
+				val a = base + (u - 0.5f) * 1.05f
+				val r = 0.34f + 0.66f * sin(3.14159f * u)
+				punto(x, y, cos(a) * r, sin(a) * r, petalo, 3.1f, 650L + k * 110L)
+			}
+		}
+	}
+
+	private fun dibujarBonito(canvas: Canvas, c: Chispa, t: Float) {
+		if (t < 0f) return
+		fun ancho(q: Float): Float {
+			if (c.vida != 2.9f || q < 0.5f) return 1f
+			val aleteo = sin((q - 0.5f) * 7f)
+			return 1f - 0.3f * aleteo * aleteo
+		}
+		val antes = maxOf(0f, t - c.cola)
+		val f = (1f - exp(-3f * t)) / 2f
+		val g = (1f - exp(-3f * antes)) / 2f
+		val x = c.x + c.vx * f * ancho(t)
+		val y = c.y + c.vy * f + c.cae * t * t
+		var luz = ((c.vida - t) / 1.2f).coerceIn(0f, 1f)
+		if (t > 1.8f && Random.nextInt(4) == 0) luz *= 0.25f
+		p.color = c.color
+		p.alpha = (130 * luz).toInt()
+		p.strokeWidth = 2f * dp
+		canvas.drawLine(c.x + c.vx * g * ancho(antes), c.y + c.vy * g + c.cae * antes * antes, x, y, p)
+		p.alpha = (40 * luz).toInt()
+		canvas.drawCircle(x, y, 8f * dp, p)
+		p.alpha = (95 * luz).toInt()
+		canvas.drawCircle(x, y, 4.8f * dp, p)
+		p.alpha = (255 * luz).toInt()
+		canvas.drawCircle(x, y, 2.8f * dp, p)
+		p.color = Color.WHITE
+		p.alpha = (230 * luz).toInt()
+		canvas.drawCircle(x, y, 1.3f * dp, p)
+		if (t > 0.6f && Random.nextInt(28) == 0) {
+			val l = 7f * dp
+			p.strokeWidth = 1.2f * dp
+			canvas.drawLine(x - l, y, x + l, y, p)
+			canvas.drawLine(x, y - l, x, y + l, p)
+		}
+	}
+
 	private fun sauce(x: Float, y: Float) {
 		val ahora = SystemClock.uptimeMillis()
 		val color = colores[Random.nextInt(5)]
@@ -746,6 +855,10 @@ private class Cielo(context: Context) : View(context) {
 		chispas.removeAll { (ahora - it.nace) / 1000f > it.vida }
 		for (c in chispas) {
 			val t = (ahora - c.nace) / 1000f
+			if (c.vida == 2.9f || c.vida == 3.1f) {
+				dibujarBonito(canvas, c, t)
+				continue
+			}
 			if (c.vida == 2.7f) {
 				dibujarFoto(canvas, c, t)
 				continue
