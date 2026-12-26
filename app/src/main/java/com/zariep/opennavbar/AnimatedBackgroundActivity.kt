@@ -213,6 +213,7 @@ class AnimatedBackgroundActivity : AppCompatActivity() {
                 heading("COLORES DORADO")
                 colorButton("RAYOS", "gold_ray_color", 0xFFFFC34D.toInt())
                 colorButton("HORA DORADA", "gold_time_color", 0xFFFFC34D.toInt())
+                addOndas(content)
                 heading("COLOR ECUALIZADOR")
                 colorButton("HORA DEL ECUALIZADOR", "eq_time_color", Color.WHITE)
                 heading("COLOR CIELO")
