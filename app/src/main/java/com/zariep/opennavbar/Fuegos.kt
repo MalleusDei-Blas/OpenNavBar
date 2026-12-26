@@ -65,7 +65,7 @@ object Fuegos {
 	private val golpes = java.util.concurrent.ConcurrentHashMap<String, List<Long>>()
 	private val principales = java.util.concurrent.ConcurrentHashMap<String, Long>()
 	private val potencia = ArrayList<LoudnessEnhancer>()
-	private val nombres = listOf("salida", "grande", "fondo", "silbidos", "cascada", "medianas", "chispas", "cinco", "petardos", "destellos", "peonia", "bolita", "cris_salida")
+	private val nombres = listOf("salida", "grande", "fondo", "silbidos", "cascada", "medianas", "chispas", "cinco", "petardos", "destellos", "peonia", "bolita", "cris_salida", "foto_salida", "foto_exp")
 
 	fun start(c: Context) {
 		parar()
@@ -218,9 +218,18 @@ object Fuegos {
 	private fun lista(n: String) = golpes[n]?.takeIf { it.isNotEmpty() } ?: listOf(900L)
 
 	private fun turno(n: Int) {
-		volumen(if (n % 8 == 1) 0.2f else if (n % 8 >= 5) 0.4f else 1f)
+		val m = (n + 8) % 9
+		volumen(if (m == 1) 0.2f else if (m in 5..7) 0.4f else 1f)
 		var largo = 10000L
-		when (n % 8) {
+		when (m) {
+			8 -> {
+				val sube = dura("foto_salida").coerceAtMost(3000L)
+				val golpe = principales["foto_exp"] ?: 0L
+				largo = sube + golpe + 4000L
+				sonar("foto_salida")
+				vista?.cohete(0.5f, 0.32f, sube + golpe, 14)
+				despues(sube) { sonar("foto_exp") }
+			}
 			0 -> for (i in 0 until 2) despues(i * 5000L) {
 				val sube = dura("salida").coerceAtMost(3000L)
 				val golpe = principales["grande"] ?: 0L
@@ -476,6 +485,10 @@ private class Cielo(context: Context) : View(context) {
 
 	fun explotar(fx: Float, fy: Float, tipo: Int) {
 		if (visibility != VISIBLE || width == 0 || chispas.size > 1200) return
+		if (tipo == 14) {
+			foto(fx * width, fy * height)
+			return
+		}
 		if (tipo == 13) {
 			sauce(fx * width, fy * height)
 			return
@@ -530,6 +543,56 @@ private class Cielo(context: Context) : View(context) {
 			}
 			chispas.add(Chispa(x, y, cos(a) * v, sin(a) * v, ahora, vida, color, 25f * dp, cola))
 		}
+	}
+
+	private fun foto(x: Float, y: Float) {
+		val ahora = SystemClock.uptimeMillis()
+		val rojo = 0xFFFF1A2E.toInt()
+		val crema = 0xFFFFF1C9.toInt()
+		val azul = 0xFFD6DCFF.toInt()
+		efectos(x, y, width * 0.3f)
+		for (i in 0 until 120) {
+			val a = i * 2.39996f + Random.nextFloat() * 0.12f
+			val r = sqrt((i + 0.5f) / 120f)
+			val v = width * 0.88f * r
+			val color = if (r > 0.68f || (sin(a) > 0.5f && i % 3 == 0)) crema else rojo
+			chispas.add(Chispa(x, y, cos(a) * v, sin(a) * v, ahora, 2.7f, color, 22f * dp, 0.3f))
+		}
+		for (i in 0 until 44) {
+			val a = 3.1416f + Random.nextFloat() * 4.2f
+			val v = width * (0.95f + Random.nextFloat() * 0.13f)
+			chispas.add(Chispa(x, y, cos(a) * v, sin(a) * v, ahora, 2.7f, azul, 22f * dp, 0.04f))
+		}
+	}
+
+	private fun dibujarFoto(canvas: Canvas, c: Chispa, t: Float) {
+		val antes = maxOf(0f, t - c.cola)
+		val f = (1f - exp(-2f * t)) / 2f
+		val g = (1f - exp(-2f * antes)) / 2f
+		val x = c.x + c.vx * f
+		val y = c.y + c.vy * f + c.cae * t * t
+		val x0 = c.x + c.vx * g
+		val y0 = c.y + c.vy * g + c.cae * antes * antes
+		val luz = ((c.vida - t) / 1.1f).coerceIn(0f, 1f)
+		p.color = c.color
+		if (c.color == 0xFFD6DCFF.toInt()) {
+			p.alpha = (230 * luz).toInt()
+			p.strokeWidth = 2f * dp
+			canvas.drawLine(x0, y0, x, y, p)
+			return
+		}
+		p.alpha = (80 * luz).toInt()
+		p.strokeWidth = 1.2f * dp
+		canvas.drawLine(c.x + (x - c.x) * 0.35f, c.y + (y - c.y) * 0.35f, x, y, p)
+		p.alpha = (45 * luz).toInt()
+		canvas.drawCircle(x, y, 8f * dp, p)
+		p.alpha = (100 * luz).toInt()
+		canvas.drawCircle(x, y, 5f * dp, p)
+		p.alpha = (255 * luz).toInt()
+		canvas.drawCircle(x, y, 3.2f * dp, p)
+		p.color = Color.WHITE
+		p.alpha = (220 * luz).toInt()
+		canvas.drawCircle(x, y, 1.5f * dp, p)
 	}
 
 	private fun sauce(x: Float, y: Float) {
@@ -625,6 +688,10 @@ private class Cielo(context: Context) : View(context) {
 		chispas.removeAll { (ahora - it.nace) / 1000f > it.vida }
 		for (c in chispas) {
 			val t = (ahora - c.nace) / 1000f
+			if (c.vida == 2.7f) {
+				dibujarFoto(canvas, c, t)
+				continue
+			}
 			if (c.vida == 3.4f) {
 				dibujarSauce(canvas, c, t)
 				continue
